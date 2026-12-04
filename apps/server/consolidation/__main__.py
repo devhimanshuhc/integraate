@@ -10,6 +10,7 @@ from consolidation.pack import DEFAULT_DATA_DIR, REPO_ROOT, DataPackError
 from consolidation.pipeline import run
 from consolidation.write import clear_previous_outputs, write_run_outputs
 
+EXIT_CHECK_FAILED = 1
 EXIT_HALTED = 2
 
 
@@ -37,6 +38,9 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_HALTED
     write_run_outputs(args.output, result)
     print(f"wrote {args.output}: {len(result.issues)} issue(s)")
+    if not result.checks_passed:
+        print("CHECK FAILED: see issues.json (check.failed)", file=sys.stderr)
+        return EXIT_CHECK_FAILED
     return 0
 
 

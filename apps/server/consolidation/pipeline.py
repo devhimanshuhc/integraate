@@ -5,6 +5,7 @@ from typing import Any
 from consolidation.accounts import AccountResolver, mapping_overrides
 from consolidation.acquisition import Acquisition, account_for
 from consolidation.acquisition_checks import cross_check
+from consolidation.checks import Check, failed_issue, run_checks
 from consolidation.consolidate import GroupTrialBalance, build_group_tb
 from consolidation.fx import (
     RateFinder,
@@ -38,6 +39,11 @@ from consolidation.mapping import (
 from consolidation.model import Issue, Line
 from consolidation.pack import load_pack
 from consolidation.pre_acquisition import Split, split_acquired
+from consolidation.reconcile import (
+    Reconciliation,
+    opening_equity_tie,
+    reconcile_subledgers,
+)
 from consolidation.retranslate import Retranslation, retranslate
 from consolidation.statements import Statements, build_statements
 from consolidation.tb_checks import check_tb_balances
@@ -65,6 +71,13 @@ class RunResult:
     investments: Investments
     group_tb: GroupTrialBalance
     statements: Statements
+    subledgers: tuple[Reconciliation, ...]
+    opening_tie: Reconciliation | None
+    checks: tuple[Check, ...]
+
+    @property
+    def checks_passed(self) -> bool:
+        return all(check.passed for check in self.checks)
 
 
 def entity_lines(
@@ -120,6 +133,9 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
         translation, (*intercompany.entries, *investments.entries), inputs
     )
     statements = build_statements(group_tb, inputs)
+    subledgers, subledger_issues = reconcile_subledgers(inputs, mapped.lines)
+    opening_tie, tie_issues = opening_equity_tie(inputs, mapped.lines, finder)
+    checks = run_checks(group_tb, statements, journals)
     used = resolver.used | journals.used_overrides | finder.used
     issues = sorted(
         (
@@ -137,6 +153,9 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
             *transit.issues,
             *intercompany.issues,
             *investments.issues,
+            *subledger_issues,
+            *tie_issues,
+            *(failed_issue(check) for check in checks if not check.passed),
             *applied_mapping_overrides(inputs, resolver),
             *applied_rate_overrides(finder),
             *stale,
@@ -153,6 +172,11 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
             {"id": d.journal_id, "status": d.status, "rules": list(d.rules)}
             for d in journals.decisions
         ],
+        "checks": {
+            "status": "passed" if all(c.passed for c in checks) else "failed",
+            "failed": [c.name for c in checks if not c.passed],
+            "count": len(checks),
+        },
         "overrides": {
             "file": loaded_overrides.file,
             "sha256": loaded_overrides.sha256,
@@ -174,4 +198,7 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
         investments,
         group_tb,
         statements,
+        tuple(subledgers),
+        opening_tie,
+        tuple(checks),
     )
