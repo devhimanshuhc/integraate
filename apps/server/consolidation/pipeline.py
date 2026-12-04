@@ -51,8 +51,8 @@ from consolidation.text_guard import scan_non_journal_text
 from consolidation.translate import Translation, translate
 
 ENGINE_STAGE = (
-    "step 4: mapping, journals, FX, retranslation, acquisition and translation; "
-    "no eliminations or statements yet"
+    "step 5: consolidated, eliminated and checked in memory; only issues.json and "
+    "run_manifest.json are written until step 6"
 )
 
 
