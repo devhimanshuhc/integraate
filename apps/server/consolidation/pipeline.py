@@ -31,14 +31,18 @@ from consolidation.mapping import (
     applied_mapping_overrides,
     map_trial_balances,
 )
-from consolidation.model import Issue
+from consolidation.model import Issue, Line
 from consolidation.pack import load_pack
 from consolidation.pre_acquisition import Split, split_acquired
 from consolidation.retranslate import Retranslation, retranslate
 from consolidation.tb_checks import check_tb_balances
 from consolidation.text_guard import scan_non_journal_text
+from consolidation.translate import Translation, translate
 
-ENGINE_STAGE = "step 3: mapping and journal rules applied; no FX or statements yet"
+ENGINE_STAGE = (
+    "step 4: mapping, journals, FX, retranslation, acquisition and translation; "
+    "no eliminations or statements yet"
+)
 
 
 @dataclass(frozen=True)
@@ -50,6 +54,25 @@ class RunResult:
     retranslation: Retranslation
     splits: tuple[Split, ...]
     acquisition: Acquisition | None
+    translation: Translation
+
+
+def entity_lines(
+    mapped: MappedTrialBalances,
+    journals: JournalResult,
+    retranslation: Retranslation,
+    splits: tuple[Split, ...],
+) -> dict[str, list[Line]]:
+    """Every line in each entity's own currency, ready to translate."""
+    lines: dict[str, list[Line]] = {e: list(ls) for e, ls in mapped.lines.items()}
+    extra = (
+        *(line for ls in journals.posted_lines.values() for line in ls),
+        *retranslation.lines,
+        *(line for split in splits for line in split.lines),
+    )
+    for line in extra:
+        lines.setdefault(line.entity, []).append(line)
+    return lines
 
 
 def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
@@ -73,6 +96,9 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
     retranslation = retranslate(mapped.lines, inputs, finder)
     splits = tuple(split_acquired(mapped.lines, inputs))
     acquisition, acquisition_issues = account_for(note, inputs)
+    translation = translate(
+        entity_lines(mapped, journals, retranslation, splits), inputs, finder
+    )
     used = resolver.used | journals.used_overrides | finder.used
     issues = sorted(
         (
@@ -86,6 +112,7 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
             *retranslation.issues,
             *(issue for split in splits for issue in split.issues),
             *acquisition_issues,
+            *translation.issues,
             *applied_mapping_overrides(inputs, resolver),
             *applied_rate_overrides(finder),
             *stale,
@@ -117,4 +144,5 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
         retranslation,
         splits,
         acquisition,
+        translation,
     )
