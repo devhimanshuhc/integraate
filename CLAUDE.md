@@ -18,6 +18,8 @@ This repo is the **Integraate Innovations — AI Agentic Engineer assignment**: 
 - `docs/` — architecture, decisions log, AI-mistakes log and the assignment working notes.
 - The root `package.json` is a thin runner over `uv`; there is no frontend, API server or database.
 
+**Docs handed in** (`README.md`, `docs/architecture.md`, `DECISIONS.md`, `VALIDATION.md`, the reflection) follow `docs/WRITING-RULES.md`. Read it before writing any of them, and run its checklist before calling one done.
+
 ---
 
 Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
