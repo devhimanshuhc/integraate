@@ -9,7 +9,11 @@ from consolidation.model import InputFormatError
 PLAIN_DECIMAL = re.compile(r"-?\d+(?:\.\d+)?")
 
 
-def parse_decimal(text: str, where: str) -> Decimal:
+def parse_decimal(text: object, where: str) -> Decimal:
+    if not isinstance(text, str):
+        raise InputFormatError(
+            f'{where}: {text!r} must be a decimal written as text, e.g. "85000.00"'
+        )
     if not PLAIN_DECIMAL.fullmatch(text):
         raise InputFormatError(f"{where}: {text!r} is not a plain decimal number")
     return Decimal(text)

@@ -12,27 +12,33 @@ from consolidation.model import InputFormatError
 
 SOURCE = "acquisition_note.md"
 AMOUNT = r"(\d{1,3}(?:,\d{3})*)"
+# Dates, the parent's name and its currency are values, so they may change; the
+# wording around them is layout, and any change to it halts the run.
+DATE = r"\d{1,2} [A-Z][a-z]+ \d{4}"
+DAY_MONTH = r"\d{1,2} [A-Z][a-z]+"
+PARENT = r"\S.*\S"
+CURRENCY = r"[A-Z]{3}"
 
-COMPLETION = re.compile(r"- \*\*Completion date:\*\* (\d{1,2} [A-Z][a-z]+ \d{4})")
+COMPLETION = re.compile(rf"- \*\*Completion date:\*\* ({DATE})")
 INTEREST = re.compile(
     r"- \*\*Interest acquired:\*\* (\d{1,3})% of the equity share capital"
 )
 CONSIDERATION = re.compile(
     rf"- \*\*Consideration:\*\* INR {AMOUNT}, "
-    r"paid in cash on completion by Northwind Inc\."
+    rf"paid in cash on completion by {PARENT}"
 )
 SPOT_BASIS = re.compile(
-    r"(  Northwind Inc\. recorded the investment in USD "
+    rf"(  {PARENT} recorded the investment in {CURRENCY} "
     r"at the spot rate on the completion date\.)"
 )
 TABLE_HEADER = ("| Item | INR |", "| --- | --- |")
 TABLE_ROWS = {
     "share_capital": re.compile(rf"\| Equity share capital \| {AMOUNT} \|"),
     "opening_reserves": re.compile(
-        rf"\| Reserves and surplus at 1 April 2024 \| {AMOUNT} \|"
+        rf"\| Reserves and surplus at {DATE} \| {AMOUNT} \|"
     ),
     "pre_acquisition_profit": re.compile(
-        rf"\| Profit for 1 April to 30 June 2024 \| {AMOUNT} \|"
+        rf"\| Profit for {DAY_MONTH}(?: \d{{4}})? to {DATE} \| {AMOUNT} \|"
     ),
     "net_assets": re.compile(
         rf"\| \*\*Net assets at completion\*\* \| \*\*{AMOUNT}\*\* \|"

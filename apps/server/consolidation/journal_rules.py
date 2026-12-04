@@ -26,7 +26,6 @@ class RuleHit:
     outcome: str
     sources: tuple[SourceRef, ...]
     detail: str
-    amount: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -49,7 +48,7 @@ def unbalanced(journal: Journal, ctx: JournalContext) -> list[RuleHit]:
     detail = (
         f"debits {debits} vs credits {credits}: out of balance by {debits - credits}"
     )
-    return [RuleHit("journal.unbalanced", REJECT, sources, detail, debits - credits)]
+    return [RuleHit("journal.unbalanced", REJECT, sources, detail)]
 
 
 def unknown_entity(journal: Journal, ctx: JournalContext) -> list[RuleHit]:

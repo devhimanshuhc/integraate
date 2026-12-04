@@ -62,8 +62,24 @@ def test_content_hash_tells_entries_apart() -> None:
         ),
         ('"debit": "85000.00"', '"debit": "85,000.00"', "not a plain decimal"),
         ('"date": "2025-01-06"', '"date": "06/01/2025"', "not an ISO date"),
+        (
+            '"debit": "85000.00"',
+            '"debit": 85000.00',
+            r"adjustments\.json:15 debit: 85000\.0 must be a decimal written as text",
+        ),
+        (
+            '"debit": "85000.00",',
+            '"debit": "85000.00"',
+            r"adjustments\.json:16: not valid JSON",
+        ),
     ],
-    ids=["unexpected key", "thousands separator", "non-ISO date"],
+    ids=[
+        "unexpected key",
+        "thousands separator",
+        "non-ISO date",
+        "JSON number",
+        "broken JSON",
+    ],
 )
 def test_layout_changes_halt(
     data_copy: Path, edit_input, old: str, new: str, message: str
@@ -72,3 +88,18 @@ def test_layout_changes_halt(
 
     with pytest.raises(InputFormatError, match=message):
         load_journals(load_pack(data_copy))
+
+
+def test_any_spacing_around_the_colon_finds_the_same_lines(
+    data_copy: Path, edit_input
+) -> None:
+    edit_input("adjustments.json", '"id": "JE-006"', '"id" :"JE-006"')
+    edit_input("adjustments.json", '"memo": "Release', '"memo"  :  "Release')
+
+    je006 = {j.journal_id: j for j in load_journals(load_pack(data_copy)).journals}[
+        "JE-006"
+    ]
+
+    assert str(je006.source) == "adjustments.json:102"
+    assert str(je006.lines[1].memo_source) == "adjustments.json:118"
+    assert je006.content_sha256 == JOURNALS["JE-006"].content_sha256

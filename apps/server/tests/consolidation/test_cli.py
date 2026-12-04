@@ -70,3 +70,28 @@ def test_changed_input_is_reported_not_halted(
     assert '"rule": "pack.differs_from_delivery"' in issues
     assert '"rule": "note.vs_acquiree_tb"' in issues
     assert '"rule": "tb.balances"' in issues
+
+
+def test_csv_with_a_byte_order_mark_loads(data_copy: Path, tmp_path: Path) -> None:
+    path = data_copy / "tb_uk.csv"
+    path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes())
+
+    assert run_cli(data_copy, tmp_path / "out") == 0
+
+
+def test_json_number_amount_halts_with_file_and_line(
+    data_copy: Path, edit_input, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    edit_input("adjustments.json", '"debit": "85000.00"', '"debit": 85000.00')
+
+    assert run_cli(data_copy, tmp_path / "out") == EXIT_HALTED
+    assert "HALT: adjustments.json:15 debit:" in capsys.readouterr().err
+
+
+def test_moving_the_acquisition_date_does_not_halt(
+    data_copy: Path, edit_input, tmp_path: Path
+) -> None:
+    edit_input("acquisition_note.md", "1 July 2024", "1 October 2024")
+    edit_input("entities.csv", "2024-07-01", "2024-10-01")
+
+    assert run_cli(data_copy, tmp_path / "out") == 0

@@ -11,7 +11,7 @@ from consolidation.model import InputFormatError
 
 
 def key_lines(lines: list[str], key: str, start: int, end: int) -> list[int]:
-    pattern = re.compile(rf'\s*"{key}": .*')
+    pattern = re.compile(rf'\s*"{re.escape(key)}"\s*:.*')
     return [n for n in range(start, end) if pattern.fullmatch(lines[n - 1])]
 
 

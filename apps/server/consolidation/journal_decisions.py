@@ -53,7 +53,10 @@ def status_from(hits: list[RuleHit]) -> str:
 
 
 def after_override(
-    journal: Journal, hits: list[RuleHit], override: Override | None
+    journal: Journal,
+    hits: list[RuleHit],
+    override: Override | None,
+    ctx: JournalContext,
 ) -> tuple[str, Issue | None]:
     status = status_from(hits)
     if override is None:
@@ -70,6 +73,8 @@ def after_override(
             Action.FLAGGED,
             (override.source, journal.source),
             detail,
+            amount=journal.total,
+            currency=journal_currency(journal, ctx),
         )
     return STATUS_OF_DECISION[override.decision], None
 
@@ -112,7 +117,6 @@ def sign_flip(
                 HOLD,
                 (line.source, journal.source),
                 detail,
-                after,
             )
     return None
 
@@ -156,20 +160,28 @@ def journal_figures(journal: Journal, ctx: JournalContext) -> tuple[str, ...]:
 def hit_issue(
     journal: Journal, hit: RuleHit, status: str, ctx: JournalContext
 ) -> Issue:
-    entity = ctx.entities.get(journal.entity)
     return Issue(
         rule=hit.rule,
         action=Action.FLAGGED if status == POSTED else Action.BLOCKED,
         sources=hit.sources,
         detail=f"{journal.journal_id}: {hit.detail}; journal {status}",
-        amount=hit.amount,
-        currency=entity.functional_currency if entity else None,
+        amount=journal.total,
+        currency=journal_currency(journal, ctx),
         affects=journal_figures(journal, ctx),
     )
 
 
+def journal_currency(journal: Journal, ctx: JournalContext) -> str | None:
+    entity = ctx.entities.get(journal.entity)
+    return entity.functional_currency if entity else None
+
+
 def override_issue(
-    journal: Journal, override: Override, status: str, rules: list[str]
+    journal: Journal,
+    override: Override,
+    status: str,
+    rules: list[str],
+    ctx: JournalContext,
 ) -> Issue:
     fired = f" over {', '.join(rules)}" if rules else ""
     detail = (
@@ -177,7 +189,12 @@ def override_issue(
         f'{override.date}: "{override.reason}"'
     )
     return Issue(
-        "override.applied", Action.ASSUMED, (override.source, journal.source), detail
+        "override.applied",
+        Action.ASSUMED,
+        (override.source, journal.source),
+        detail,
+        amount=journal.total,
+        currency=journal_currency(journal, ctx),
     )
 
 
@@ -196,7 +213,7 @@ def decide_journals(
             else []
         )
         override = overrides.get(journal.journal_id)
-        status, refused = after_override(journal, hits, override)
+        status, refused = after_override(journal, hits, override, ctx)
         if status == POSTED and (override is None or refused is not None):
             flip = sign_flip(journal, ctx, balances)
             if flip is not None:
@@ -209,7 +226,7 @@ def decide_journals(
         if applied and override is not None:
             used.add(override)
             issues.append(
-                override_issue(journal, override, status, [h.rule for h in hits])
+                override_issue(journal, override, status, [h.rule for h in hits], ctx)
             )
         issues += [hit_issue(journal, hit, status, ctx) for hit in hits]
         issues += [refused] if refused else []

@@ -51,7 +51,8 @@ class LoadedPack:
     issues: tuple[Issue, ...]
 
     def text(self, name: str) -> str:
-        return self.contents[name].decode("utf-8")
+        """utf-8-sig, so a file saved from Excel with a byte-order mark still loads."""
+        return self.contents[name].decode("utf-8-sig")
 
 
 def sha256_hex(data: bytes) -> str:

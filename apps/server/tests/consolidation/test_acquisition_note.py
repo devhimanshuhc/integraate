@@ -49,6 +49,34 @@ def test_layout_change_raises(old: str, new: str) -> None:
         parse_acquisition_note(NOTE_TEXT.replace(old, new))
 
 
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("1 July 2024", "1 October 2024"),
+        ("1 April to 30 June 2024", "1 April to 30 September 2024"),
+        ("surplus at 1 April 2024", "surplus at 1 April 2023"),
+        ("by Northwind Inc.", "by Northwind Holdings plc"),
+        (
+            "  Northwind Inc. recorded the investment in USD",
+            "  Acme plc recorded the investment in EUR",
+        ),
+    ],
+    ids=["completion date", "profit period", "reserves date", "payer", "recorder"],
+)
+def test_value_changes_still_parse(old: str, new: str) -> None:
+    assert NOTE_TEXT.count(old) == 1
+
+    note = parse_acquisition_note(NOTE_TEXT.replace(old, new))
+
+    assert note.net_assets.value == 678000000
+
+
+def test_moved_completion_date_is_read() -> None:
+    note = parse_acquisition_note(NOTE_TEXT.replace("1 July 2024", "1 October 2024"))
+
+    assert note.completion_date == date(2024, 10, 1)
+
+
 def test_duplicated_line_raises() -> None:
     with pytest.raises(AcquisitionNoteFormatError, match="found 2"):
         parse_acquisition_note(NOTE_TEXT + CONSIDERATION_LINE + "\n")

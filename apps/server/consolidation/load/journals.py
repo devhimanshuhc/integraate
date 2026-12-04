@@ -46,6 +46,13 @@ class Journal:
     description_source: SourceRef
     content_sha256: str
 
+    @property
+    def total(self) -> Decimal:
+        """The larger side, so an unbalanced journal still shows all it would move."""
+        debits = sum((line.debit for line in self.lines), Decimal(0))
+        credits = sum((line.credit for line in self.lines), Decimal(0))
+        return max(debits, credits)
+
 
 @dataclass(frozen=True)
 class JournalBatch:
@@ -62,17 +69,23 @@ def content_sha256(entry: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def parse_amount(
+    raw: dict[str, Any], key: str, lines: list[str], start: int, end: int
+) -> Decimal:
+    line = one_line(lines, key, start, end, SOURCE)
+    return parse_decimal(raw[key], f"{SOURCE}:{line} {key}")
+
+
 def parse_line(
     raw: dict[str, Any], lines: list[str], start: int, end: int
 ) -> JournalLine:
     account_line = one_line(lines, "account", start, end, SOURCE)
-    where = f"{SOURCE}:{account_line}"
-    require_keys(raw, LINE_KEYS, OPTIONAL_LINE_KEYS, where)
+    require_keys(raw, LINE_KEYS, OPTIONAL_LINE_KEYS, f"{SOURCE}:{account_line}")
     memo = raw.get("memo")
     return JournalLine(
         account=raw["account"],
-        debit=parse_decimal(raw["debit"], f"{where} debit"),
-        credit=parse_decimal(raw["credit"], f"{where} credit"),
+        debit=parse_amount(raw, "debit", lines, start, end),
+        credit=parse_amount(raw, "credit", lines, start, end),
         memo=memo,
         source=SourceRef(SOURCE, account_line),
         memo_source=None
@@ -118,7 +131,13 @@ def parse_entry(raw: dict[str, Any], lines: list[str], start: int, end: int) -> 
 
 def load_journals(pack: LoadedPack) -> JournalBatch:
     text = pack.text(SOURCE)
-    data = json.loads(text)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as error:
+        where = f"{SOURCE}:{error.lineno}"
+        raise InputFormatError(
+            f"{where}: not valid JSON ({error.msg}, column {error.colno})"
+        ) from error
     require_keys(data, BATCH_KEYS, set(), SOURCE)
     lines = text.splitlines()
     entries = data["entries"]

@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -146,3 +147,21 @@ def test_posted_journals_always_balance(tmp_path: Path, journal_id: str) -> None
 
     for entity_lines in result.posted_lines.values():
         assert sum(line.amount for line in entity_lines) == 0
+
+
+@pytest.mark.parametrize("journal_id", ["JE-012", "JE-006"])
+def test_every_journal_issue_carries_the_journal_total(
+    tmp_path: Path, journal_id: str
+) -> None:
+    inputs = load_inputs(load_pack())
+    totals = {j.journal_id: j.total for j in inputs.journals.journals}
+
+    result = decide(inputs, journal_override(tmp_path, inputs, journal_id, "post"))
+    amounts = {
+        (issue.detail.split()[0].rstrip(":"), issue.rule): issue.amount
+        for issue in result.issues
+    }
+
+    assert all(amount == totals[je] for (je, _), amount in amounts.items())
+    assert amounts[("JE-009", "journal.flips_balance_sign")] == Decimal("64000.00")
+    assert amounts[("JE-006", "journal.unbalanced")] == Decimal("51200.00")
