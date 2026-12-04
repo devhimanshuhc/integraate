@@ -39,7 +39,8 @@ Read `northwind-brief.md` first. Requirement-by-requirement status lives in `req
 | `load/journals.py` | `adjustments.json`, with a line number for every field |
 | `load/acquisition_note.py` | Strict parser for the note |
 | `load/inputs.py` | Loads every input into one typed `Inputs` bundle |
-| `load/overrides.py` | `review/overrides.json`, strictly validated |
+| `load/overrides.py` | `review/overrides.json`, strictly validated; target hashes; stale detection; target-block command |
+| `load/json_lines.py` | Source lines for JSON inputs (journals, overrides) |
 | `tb_checks.py` | `tb.balances`: each trial balance nets to zero |
 | `acquisition_checks.py` | `note.*` cross-checks; acquired entity and parent found from `entities.csv` |
 | `text_guard.py` | Detects text addressed to automated tools in every free-text field |
@@ -135,7 +136,9 @@ Journal status precedence when several rules fire: rejected > held > posted. Tex
 }
 ```
 
-- Kinds: `journal` (`post` / `hold` / `reject`), `mapping` (entity + local code → existing group account), `rate` (pair + type + date → value).
+- Kinds and their `decision` (always a string): `journal` → `post` / `hold` / `reject`; `mapping` (entity + local code) → the group account to use, which must exist in the chart; `rate` (base + quote + rate type + as-of) → a positive rate.
+- `target_sha256` is the hash of the target's current content: the journal entry's `content_sha256`, or the canonical JSON of the mapping or rate row. It is `null` when the row does not exist, which is how a missing rate is supplied; such an override goes stale as soon as a real row appears.
+- Print a target block to paste: `uv run --directory apps/server python -m consolidation.load.overrides mapping UK 2310` (or `journal JE-012`, or `rate GBP SGD closing 2024-12-31`).
 - Missing `reviewer`, `reason` or a valid ISO `date`, or an unknown kind or decision, is a format error and the run halts.
 - `target_sha256` binds the override to the content it was written for. If that content changes, the override is ignored with a `flagged` `override.stale` issue.
 - Applied overrides are logged as `assumed`, `rule: override.applied`, with the override's own line and the target's source rows. Overrides that match nothing or change nothing are flagged.

@@ -50,3 +50,11 @@ Running log for `VALIDATION.md`, which must list at least three things the AI to
 - **Why it matters:** the outcome is the same (JE-009 is held either way), but a figure in the brief that doesn't follow the engine's own replay order is exactly the kind of number the interview asks you to defend.
 - **Caught by:** the AI, while designing the `journal.flips_balance_sign` rule, which replays journals in file order.
 - **Fix:** the brief and the build plan now give 15,700 and say why. `7ba4c13`.
+
+## Caught by tests before commit
+
+Errors the AI made that a test caught before anything was committed, so no commit introduced them. Kept here because they show where checking paid off.
+
+| What the AI got wrong | Caught by | Fixed in |
+|---|---|---|
+| Wrote a test expecting JE-006's `"id"` on line 103 of `adjustments.json`; the file has it on line 102. The loader was right; the expectation came from misreading an earlier listing. Checked against the raw file with `grep -n` before changing anything. | `test_journals.py::test_every_reported_field_has_its_line` | `398d0d1` (test corrected before commit) |

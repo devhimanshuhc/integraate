@@ -7,13 +7,13 @@ exactly once, so line numbers can never drift from the parsed content.
 
 import hashlib
 import json
-import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Any
 
 from consolidation.load.fields import parse_decimal, parse_iso_date
+from consolidation.load.json_lines import key_lines, one_line, require_keys
 from consolidation.model import InputFormatError, SourceRef
 from consolidation.pack import LoadedPack
 
@@ -55,31 +55,6 @@ class JournalBatch:
     journals: tuple[Journal, ...]
 
 
-def key_lines(lines: list[str], key: str, start: int, end: int) -> list[int]:
-    pattern = re.compile(rf'\s*"{key}": .*')
-    return [n for n in range(start, end) if pattern.fullmatch(lines[n - 1])]
-
-
-def one_line(lines: list[str], key: str, start: int, end: int) -> int:
-    found = key_lines(lines, key, start, end)
-    if len(found) != 1:
-        raise InputFormatError(
-            f"{SOURCE}: expected one {key!r} line in lines {start}-{end - 1}, "
-            f"found {len(found)}"
-        )
-    return found[0]
-
-
-def require_keys(
-    item: dict[str, Any], required: set[str], optional: set[str], where: str
-) -> None:
-    keys = set(item)
-    if not required <= keys or not keys <= required | optional:
-        raise InputFormatError(
-            f"{where}: keys {sorted(keys)}, expected {sorted(required)}"
-        )
-
-
 def content_sha256(entry: dict[str, Any]) -> str:
     canonical = json.dumps(
         entry, sort_keys=True, separators=(",", ":"), ensure_ascii=False
@@ -90,7 +65,7 @@ def content_sha256(entry: dict[str, Any]) -> str:
 def parse_line(
     raw: dict[str, Any], lines: list[str], start: int, end: int
 ) -> JournalLine:
-    account_line = one_line(lines, "account", start, end)
+    account_line = one_line(lines, "account", start, end, SOURCE)
     where = f"{SOURCE}:{account_line}"
     require_keys(raw, LINE_KEYS, OPTIONAL_LINE_KEYS, where)
     memo = raw.get("memo")
@@ -102,7 +77,7 @@ def parse_line(
         source=SourceRef(SOURCE, account_line),
         memo_source=None
         if memo is None
-        else SourceRef(SOURCE, one_line(lines, "memo", start, end)),
+        else SourceRef(SOURCE, one_line(lines, "memo", start, end, SOURCE)),
     )
 
 
@@ -135,7 +110,7 @@ def parse_entry(raw: dict[str, Any], lines: list[str], start: int, end: int) -> 
         ),
         source=SourceRef(SOURCE, start),
         description_source=SourceRef(
-            SOURCE, one_line(lines, "description", start, end)
+            SOURCE, one_line(lines, "description", start, end, SOURCE)
         ),
         content_sha256=content_sha256(raw),
     )
@@ -166,7 +141,8 @@ def load_journals(pack: LoadedPack) -> JournalBatch:
         period=data["period"],
         note=data["note"],
         note_source=SourceRef(
-            SOURCE, one_line(lines, "note", 1, starts[0] if starts else len(lines) + 1)
+            SOURCE,
+            one_line(lines, "note", 1, starts[0] if starts else len(lines) + 1, SOURCE),
         ),
         journals=journals,
     )
