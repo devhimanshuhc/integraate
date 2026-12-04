@@ -1,7 +1,7 @@
 """Loaders for the reference files: entities, chart, mappings, FX, controls, history."""
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from consolidation.load.csv_table import CsvRow, read_table
@@ -27,6 +27,7 @@ class Entity:
     acquisition_date: date | None
     erp_system: str
     tb_file: str
+    fiscal_year_start_month: int
     source: SourceRef
 
 
@@ -106,6 +107,17 @@ def entity_file(prefix: str, entity_id: str, suffix: str) -> str | None:
     return name if name in DATA_FILES else None
 
 
+def fiscal_year_start_month(row: CsvRow) -> int:
+    """'31-Mar' -> 4: the year starts the month after it ends."""
+    text = row["financial_year_end"]
+    try:
+        year_end = datetime.strptime(f"{text}-2001", "%d-%b-%Y")
+    except ValueError as error:
+        where = row.where("financial_year_end")
+        raise InputFormatError(f"{where}: {text!r} is not like 31-Dec") from error
+    return year_end.month % 12 + 1
+
+
 def parse_entity(row: CsvRow) -> Entity:
     ownership = parse_optional_decimal(row["ownership_pct"], row.where("ownership_pct"))
     acquired = row["acquisition_date"]
@@ -122,6 +134,7 @@ def parse_entity(row: CsvRow) -> Entity:
         else None,
         erp_system=row["erp_system"],
         tb_file=tb_file,
+        fiscal_year_start_month=fiscal_year_start_month(row),
         source=row.source,
     )
 

@@ -2,10 +2,8 @@
 
 from decimal import Decimal
 
-from consolidation.controls import CONTROL_FIGURE_KEYS
+from consolidation.figures import MONETARY_FIGURES
 from consolidation.model import TOLERANCE, Action, Issue, Line, SourceRef
-
-MONETARY_FIGURES = tuple(key for key in CONTROL_FIGURE_KEYS if key != "journals")
 
 
 def check_tb_balances(trial_balances: dict[str, tuple[Line, ...]]) -> list[Issue]:

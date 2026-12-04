@@ -158,7 +158,7 @@ def test_missing_rate_override_goes_stale_once_the_rate_appears(
     assert (current, [i.rule for i in stale]) == ((), ["override.stale"])
 
 
-def test_run_reports_unused_and_stale_overrides(tmp_path: Path) -> None:
+def test_run_applies_current_overrides_and_reports_stale_ones(tmp_path: Path) -> None:
     stale_target = {**JOURNAL_TARGET, "target_sha256": "0" * 64}
     path = write_overrides(
         tmp_path, [entry(MAPPING_TARGET, "2300"), entry(stale_target, "post")]
@@ -169,7 +169,10 @@ def test_run_reports_unused_and_stale_overrides(tmp_path: Path) -> None:
 
     issues = json.loads((output_dir / "issues.json").read_text())
     manifest = json.loads((output_dir / "run_manifest.json").read_text())
-    assert sorted(i["rule"] for i in issues) == ["override.stale", "override.unused"]
+    override_rules = sorted(
+        i["rule"] for i in issues if i["rule"].startswith("override.")
+    )
+    assert override_rules == ["override.applied", "override.stale"]
     assert (manifest["overrides"]["count"], manifest["overrides"]["stale"]) == (2, 1)
 
 

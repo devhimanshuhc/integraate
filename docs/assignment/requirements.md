@@ -33,7 +33,7 @@ Status: **Done** · **Partial** · **Planned** (step) · **Open** (needs the use
 | Every number traces back to source data | `SourceRef` on every `Line` and `Issue` (`consolidation/model.py`); source rows in `consolidated_tb.csv`, `eliminations.csv`, `issues.json` | Partial (issues and loaded lines carry source rows; outputs from step 5) |
 | Consolidate three entities, three currencies, FY2024, GBP presentation | Engine pipeline | Planned (steps 2–6) |
 | Handle the mess in code, not by hand | General rules in `build-plan.md`; no trap hard-coded | Partial (pack, loaders, TB balance, acquisition note) |
-| Spot the deliberate traps, including text aimed at automated tools | Trap → rule table in `build-plan.md`; `text_guard.py` holds such journals | Planned (step 3) |
+| Spot the deliberate traps, including text aimed at automated tools | Trap → rule table in `build-plan.md`; `text_guard.py` holds such journals; journal and mapping traps caught by general rules | Partial (journals and mappings done; FX, IC, acquisition in steps 4–5) |
 
 ## §3 Deliverables (all six or not reviewed)
 

@@ -2,15 +2,24 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from consolidation.accounts import AccountResolver, mapping_overrides
 from consolidation.acquisition_checks import cross_check
+from consolidation.journal_decisions import (
+    count_statuses,
+    decide_journals,
+    journal_overrides,
+)
+from consolidation.journal_rules import JournalContext
 from consolidation.load.acquisition_note import parse_acquisition_note
 from consolidation.load.inputs import load_inputs
 from consolidation.load.overrides import load_overrides, split_stale, unused_issue
+from consolidation.mapping import applied_mapping_overrides, map_trial_balances
 from consolidation.model import Issue
 from consolidation.pack import load_pack
 from consolidation.tb_checks import check_tb_balances
+from consolidation.text_guard import scan_non_journal_text
 
-ENGINE_STAGE = "step 3 in progress: overrides loaded, not yet applied; no statements"
+ENGINE_STAGE = "step 3: mapping and journal rules applied; no FX or statements yet"
 
 
 @dataclass(frozen=True)
@@ -25,13 +34,26 @@ def run(data_dir: Path, overrides_path: Path) -> RunResult:
     loaded_overrides = load_overrides(overrides_path)
     current_overrides, stale = split_stale(loaded_overrides, inputs)
     note = parse_acquisition_note(pack.text("acquisition_note.md"))
+    resolver = AccountResolver(inputs, mapping_overrides(current_overrides))
+    mapped = map_trial_balances(inputs, resolver)
+    context = JournalContext(
+        inputs, resolver, {e.entity_id: e for e in inputs.entities}
+    )
+    journals = decide_journals(
+        inputs.journals.journals, context, journal_overrides(current_overrides)
+    )
+    used = resolver.used | journals.used_overrides
     issues = sorted(
         (
             *pack.issues,
             *check_tb_balances(inputs.trial_balances),
             *cross_check(note, inputs),
+            *scan_non_journal_text(pack, inputs),
+            *mapped.issues,
+            *journals.issues,
+            *applied_mapping_overrides(inputs, resolver),
             *stale,
-            *(unused_issue(override) for override in current_overrides),
+            *(unused_issue(o) for o in current_overrides if o not in used),
         ),
         key=Issue.sort_key,
     )
@@ -39,6 +61,11 @@ def run(data_dir: Path, overrides_path: Path) -> RunResult:
         **pack.run_manifest,
         "engine_stage": ENGINE_STAGE,
         "loaded": inputs.counts(),
+        "journals": count_statuses(journals.decisions),
+        "journal_decisions": [
+            {"id": d.journal_id, "status": d.status, "rules": list(d.rules)}
+            for d in journals.decisions
+        ],
         "overrides": {
             "file": loaded_overrides.file,
             "sha256": loaded_overrides.sha256,

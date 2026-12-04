@@ -44,8 +44,12 @@ Read `northwind-brief.md` first. Requirement-by-requirement status lives in `req
 | `tb_checks.py` | `tb.balances`: each trial balance nets to zero |
 | `acquisition_checks.py` | `note.*` cross-checks; acquired entity and parent found from `entities.csv` |
 | `text_guard.py` | Detects text addressed to automated tools in every free-text field |
-| `mapping.py` | Local → group mapping and its checks |
-| `journals.py` | Journal rules, overrides, and posted / rejected / held decisions |
+| `period.py` | Reporting period, each entity's in-group window, months and quarters named in text |
+| `accounts.py` | Resolves a local code to a group account (mapping file, group codes, or a mapping override) |
+| `figures.py` | Which control figures a group account feeds (for `Issue.affects`) |
+| `mapping.py` | Maps every TB line; `mapping.*` rules |
+| `journal_rules.py` | One function per general journal rule |
+| `journal_decisions.py` | Precedence, journal overrides, replay for `journal.flips_balance_sign`, posted lines |
 | `fx.py` | Rate finder: direct, then same-type cross rate, else missing with a reason |
 | `retranslate.py` | Policy 3 restatement of foreign-currency monetary balances |
 | `acquisition.py` | Pre/post split, goodwill, NCI |
@@ -169,7 +173,13 @@ Journal status precedence when several rules fire: rejected > held > posted. Tex
 | No GBP/SGD closing | `fx.rate_missing` | assumed; null `sgd_bank_gbp`; affects listed |
 | No direct GBP/INR | Same-type cross rate | — |
 
-Counts before overrides: **12 posted / 2 rejected / 6 held**.
+Counts before overrides: **12 posted / 2 rejected / 6 held**, confirmed by `test_journal_rules.py` in step 3.
+
+Added while building step 3:
+
+- `journal.unknown_entity` (held) for a journal naming an entity not in `entities.csv`.
+- `override.refused` (flagged): an override cannot post a journal that is unbalanced or names an unmappable account.
+- Month names are matched only when capitalised ("December", not "may"); abbreviations such as "Dec" are not recognised. A quarter is read both as a calendar quarter and as the entity's fiscal quarter (India's year starts in April), and the rule fires on either.
 
 ## Control figure shapes
 
