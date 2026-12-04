@@ -5,6 +5,7 @@ from typing import Any
 from consolidation.accounts import AccountResolver, mapping_overrides
 from consolidation.acquisition import Acquisition, account_for
 from consolidation.acquisition_checks import cross_check
+from consolidation.consolidate import GroupTrialBalance, build_group_tb
 from consolidation.fx import (
     RateFinder,
     applied_rate_overrides,
@@ -13,6 +14,7 @@ from consolidation.fx import (
 )
 from consolidation.ic_eliminate import Intercompany, eliminate_intercompany
 from consolidation.ic_transit import Transit, find_in_transit
+from consolidation.investments import Investments, eliminate_investments
 from consolidation.journal_decisions import (
     JournalResult,
     count_statuses,
@@ -37,6 +39,7 @@ from consolidation.model import Issue, Line
 from consolidation.pack import load_pack
 from consolidation.pre_acquisition import Split, split_acquired
 from consolidation.retranslate import Retranslation, retranslate
+from consolidation.statements import Statements, build_statements
 from consolidation.tb_checks import check_tb_balances
 from consolidation.text_guard import scan_non_journal_text
 from consolidation.translate import Translation, translate
@@ -59,6 +62,9 @@ class RunResult:
     translation: Translation
     transit: Transit
     intercompany: Intercompany
+    investments: Investments
+    group_tb: GroupTrialBalance
+    statements: Statements
 
 
 def entity_lines(
@@ -109,6 +115,11 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
     intercompany = eliminate_intercompany(
         translation, transit, retranslation, inputs.intercompany
     )
+    investments = eliminate_investments(translation, acquisition, inputs)
+    group_tb = build_group_tb(
+        translation, (*intercompany.entries, *investments.entries), inputs
+    )
+    statements = build_statements(group_tb, inputs)
     used = resolver.used | journals.used_overrides | finder.used
     issues = sorted(
         (
@@ -125,6 +136,7 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
             *translation.issues,
             *transit.issues,
             *intercompany.issues,
+            *investments.issues,
             *applied_mapping_overrides(inputs, resolver),
             *applied_rate_overrides(finder),
             *stale,
@@ -159,4 +171,7 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
         translation,
         transit,
         intercompany,
+        investments,
+        group_tb,
+        statements,
     )
