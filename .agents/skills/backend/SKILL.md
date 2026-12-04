@@ -69,6 +69,7 @@ Rules:
 - Plain async functions (or a small class when state is shared). Keep each under ~20 lines; extract helpers.
 - Services take the `AsyncSession` and plain data as arguments, which keeps them testable.
 - LLM providers, agent frameworks (LangChain / LangGraph / CrewAI / AutoGen) and tools are wrapped behind a service so routers never import them directly.
+- Northwind consolidation logic (loaders, FX, journals, eliminations, statements) also follows the `consolidation` skill: `Decimal` money, string account codes, source-row provenance, no LLM on the figure path. Routers only expose its results.
 
 ## Settings
 
