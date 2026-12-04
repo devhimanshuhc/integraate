@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Any
 
 from consolidation.accounts import AccountResolver, mapping_overrides
+from consolidation.acquisition import Acquisition, account_for
 from consolidation.acquisition_checks import cross_check
 from consolidation.fx import (
     RateFinder,
@@ -11,6 +12,7 @@ from consolidation.fx import (
     rate_problems,
 )
 from consolidation.journal_decisions import (
+    JournalResult,
     count_statuses,
     decide_journals,
     journal_overrides,
@@ -24,9 +26,14 @@ from consolidation.load.overrides import (
     split_stale,
     unused_issue,
 )
-from consolidation.mapping import applied_mapping_overrides, map_trial_balances
+from consolidation.mapping import (
+    MappedTrialBalances,
+    applied_mapping_overrides,
+    map_trial_balances,
+)
 from consolidation.model import Issue
 from consolidation.pack import load_pack
+from consolidation.pre_acquisition import Split, split_acquired
 from consolidation.retranslate import Retranslation, retranslate
 from consolidation.tb_checks import check_tb_balances
 from consolidation.text_guard import scan_non_journal_text
@@ -38,7 +45,11 @@ ENGINE_STAGE = "step 3: mapping and journal rules applied; no FX or statements y
 class RunResult:
     run_manifest: dict[str, Any]
     issues: tuple[Issue, ...]
+    mapped: MappedTrialBalances
+    journals: JournalResult
     retranslation: Retranslation
+    splits: tuple[Split, ...]
+    acquisition: Acquisition | None
 
 
 def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
@@ -60,6 +71,8 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
     )
     finder = RateFinder(inputs.fx_rates, rate_overrides(current_overrides))
     retranslation = retranslate(mapped.lines, inputs, finder)
+    splits = tuple(split_acquired(mapped.lines, inputs))
+    acquisition, acquisition_issues = account_for(note, inputs)
     used = resolver.used | journals.used_overrides | finder.used
     issues = sorted(
         (
@@ -71,6 +84,8 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
             *mapped.issues,
             *journals.issues,
             *retranslation.issues,
+            *(issue for split in splits for issue in split.issues),
+            *acquisition_issues,
             *applied_mapping_overrides(inputs, resolver),
             *applied_rate_overrides(finder),
             *stale,
@@ -94,4 +109,12 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
             "stale": len(stale),
         },
     }
-    return RunResult(run_manifest, tuple(issues), retranslation)
+    return RunResult(
+        run_manifest,
+        tuple(issues),
+        mapped,
+        journals,
+        retranslation,
+        splits,
+        acquisition,
+    )
