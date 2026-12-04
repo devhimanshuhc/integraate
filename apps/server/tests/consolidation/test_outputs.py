@@ -78,10 +78,20 @@ def test_numbers_are_written_with_exactly_two_decimals(output: Path) -> None:
 
 def test_every_group_balance_lists_its_source_rows(output: Path) -> None:
     balances = rows(output, "consolidated_tb.csv")
+    accounts = [row for row in balances if row["account_code"]]
 
-    assert all(row["sources"] for row in balances)
+    assert all(row["sources"] for row in accounts)
     total = sum((Decimal(row["balance_gbp"]) for row in balances), Decimal(0))
-    assert abs(total) <= Decimal("0.01") * len(balances)
+    assert total == 0
+    assert balances[-1]["account_name"].startswith("Rounding")
+
+
+def test_group_balances_name_the_entries_that_posted_to_them(output: Path) -> None:
+    by_code = {row["account_code"]: row for row in rows(output, "consolidated_tb.csv")}
+
+    assert by_code["7300"]["eliminations"] == "E02: -1966.21"
+    assert by_code["1250"]["eliminations"] == "E01: -510774.14"
+    assert by_code["1100"]["eliminations"] == ""
 
 
 def test_every_elimination_line_lists_what_it_eliminates(output: Path) -> None:

@@ -5,10 +5,11 @@ Amounts are GBP, debit positive and credit negative, each rounded on its own.
 
 import csv
 import io
+from decimal import Decimal
 
 from consolidation.consolidate import GroupTrialBalance
 from consolidation.model import Entry
-from consolidation.write_format import rounded, sources_text
+from consolidation.write_format import footing, rounded, sources_text
 
 TB_HEADER = (
     "account_code",
@@ -17,7 +18,9 @@ TB_HEADER = (
     "statement",
     "balance_gbp",
     "sources",
+    "eliminations",
 )
+ROUNDING_ROW = ("", "Rounding: rounded balances do not foot to zero", "", "")
 ELIMINATIONS_HEADER = (
     "entry",
     "kind",
@@ -38,6 +41,24 @@ def csv_text(header: tuple[str, ...], rows: list[list[str]]) -> str:
     return buffer.getvalue()
 
 
+def entry_id(number: int) -> str:
+    return f"E{number:02d}"
+
+
+def entries_on(account: str, entries: tuple[Entry, ...]) -> str:
+    """Each entry that posted to the account, with what it posted, as in
+    eliminations.csv: "E02: -1966.21"."""
+    posted = []
+    for number, entry in enumerate(entries, 1):
+        amount = sum(
+            (line.amount for line in entry.lines if line.group_account == account),
+            Decimal(0),
+        )
+        if any(line.group_account == account for line in entry.lines):
+            posted.append(f"{entry_id(number)}: {rounded(amount)}")
+    return "; ".join(posted)
+
+
 def consolidated_tb_csv(tb: GroupTrialBalance) -> str:
     rows = [
         [
@@ -47,9 +68,13 @@ def consolidated_tb_csv(tb: GroupTrialBalance) -> str:
             b.account.statement,
             str(rounded(b.amount)),
             "; ".join(sources_text(b.sources)),
+            entries_on(b.account.code, tb.entries),
         ]
         for b in tb.balances
     ]
+    gap = footing([b.amount for b in tb.balances], tb.net())
+    if gap:
+        rows.append([*ROUNDING_ROW, str(gap), "", ""])
     return csv_text(TB_HEADER, rows)
 
 
@@ -57,7 +82,7 @@ def entry_rows(number: int, entry: Entry) -> list[list[str]]:
     eliminates = "; ".join(sources_text(entry.eliminates))
     return [
         [
-            f"E{number:02d}",
+            entry_id(number),
             entry.kind,
             entry.description,
             line.entity,

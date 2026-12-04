@@ -145,7 +145,11 @@ def period_already_booked(journal: Journal, ctx: JournalContext) -> list[RuleHit
         detail = (
             f"description names {', '.join(sorted(named))}; "
             f"{journal.entity} monthly P&L already books {line.account} in "
-            f"{', '.join(overlap)}: possible double count"
+            f"{', '.join(overlap)}: possible double count. It may instead be a "
+            "legitimate accrual for an invoice not yet received; a reviewer can "
+            "release it with a journal override (target block: uv run --directory "
+            f"apps/server python -m consolidation.load.overrides journal "
+            f"{journal.journal_id})"
         )
         hits.append(RuleHit("journal.period_already_booked", HOLD, sources, detail))
     return hits

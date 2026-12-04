@@ -154,6 +154,18 @@ def test_journal_dated_before_acquisition_is_rejected(
     assert decided["JE-013"] == ("rejected", ["journal.outside_period"])
 
 
+def test_period_hold_says_it_may_be_an_accrual_and_how_to_release_it() -> None:
+    result = decide(load_inputs(load_pack()))
+    [issue] = [
+        i
+        for i in result.issues
+        if i.rule == "journal.period_already_booked" and i.detail.startswith("JE-012")
+    ]
+
+    assert "legitimate accrual for an invoice not yet received" in issue.detail
+    assert "consolidation.load.overrides journal JE-012" in issue.detail
+
+
 def test_override_releases_a_held_journal(tmp_path: Path) -> None:
     inputs = load_inputs(load_pack())
 
