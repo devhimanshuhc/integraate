@@ -1,3 +1,16 @@
 {
-	"overrides": []
+	"overrides": [
+		{
+			"target": {
+				"kind": "mapping",
+				"entity": "UK",
+				"local_code": "2310",
+				"target_sha256": "99e5fe2f418e966e7653fd5407514ebe45fad0f9b03131473cf643a05a919afd"
+			},
+			"decision": "2300",
+			"reviewer": "Himanshu Chauhan",
+			"reason": "2310 is money customers paid before the work was done, so the UK still owes it. That's a liability (2300), not revenue (4100). Mapped to revenue it adds 180,000 to revenue and profit.",
+			"date": "2026-12-05"
+		}
+	]
 }
