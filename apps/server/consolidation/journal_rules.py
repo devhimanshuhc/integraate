@@ -162,25 +162,55 @@ RULES: tuple[Rule, ...] = (
 )
 
 
-def signature(journal: Journal) -> tuple[object, ...]:
-    lines = sorted((line.account, line.debit, line.credit) for line in journal.lines)
-    return journal.entity, journal.date, tuple(lines)
+# A later journal whose amounts are all within this share of an earlier one's, on the
+# same entity, date and accounts, is held as a possible duplicate (build-plan decision).
+NEAR_DUPLICATE_SHARE = Decimal("0.01")
+
+
+def line_set(journal: Journal) -> list[tuple[str, Decimal, Decimal]]:
+    return sorted((line.account, line.debit, line.credit) for line in journal.lines)
+
+
+def close(a: Decimal, b: Decimal) -> bool:
+    return abs(a - b) <= NEAR_DUPLICATE_SHARE * max(abs(a), abs(b))
+
+
+def near_copy(journal: Journal, earlier: Journal) -> bool:
+    if (journal.entity, journal.date) != (earlier.entity, earlier.date):
+        return False
+    lines, earlier_lines = line_set(journal), line_set(earlier)
+    if [line[0] for line in lines] != [line[0] for line in earlier_lines]:
+        return False
+    return all(
+        close(a[1], b[1]) and close(a[2], b[2])
+        for a, b in zip(lines, earlier_lines, strict=True)
+    )
+
+
+def duplicate_hit(journal: Journal, original: Journal) -> RuleHit:
+    exact = line_set(journal) == line_set(original)
+    rule, match = (
+        ("journal.duplicate", "the same lines")
+        if exact
+        else (
+            "journal.possible_duplicate",
+            f"amounts within {NEAR_DUPLICATE_SHARE:%} on the same accounts",
+        )
+    )
+    detail = (
+        f"same entity and date as {original.journal_id} ({original.source}) with "
+        f"{match}; {original.journal_id} comes first in the file and is the one "
+        "considered for posting"
+    )
+    return RuleHit(rule, HOLD, (journal.source, original.source), detail)
 
 
 def duplicates(journals: tuple[Journal, ...]) -> dict[str, RuleHit]:
-    """Later copies of a journal with the same entity, date and lines are held."""
-    first_seen: dict[tuple[object, ...], Journal] = {}
+    """Later exact or near copies of an earlier journal are held; exact matches win."""
     hits = {}
-    for journal in journals:
-        original = first_seen.setdefault(signature(journal), journal)
-        if original is journal:
-            continue
-        detail = (
-            f"same entity, date and lines as {original.journal_id} "
-            f"({original.source}), "
-            "which comes first in the file and is the one considered for posting"
-        )
-        hits[journal.journal_id] = RuleHit(
-            "journal.duplicate", HOLD, (journal.source, original.source), detail
-        )
+    for index, journal in enumerate(journals):
+        matches = [e for e in journals[:index] if near_copy(journal, e)]
+        exact = [e for e in matches if line_set(e) == line_set(journal)]
+        if matches:
+            hits[journal.journal_id] = duplicate_hit(journal, (exact or matches)[0])
     return hits

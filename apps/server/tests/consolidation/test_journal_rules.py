@@ -101,6 +101,43 @@ def test_duplicate_keeps_the_first_copy_in_file_order() -> None:
     assert (decided["JE-014"][0], decided["JE-019"][0]) == ("posted", "held")
 
 
+def reprice_journal(data_dir: Path, journal_id: str, old: str, new: str) -> None:
+    path = data_dir / "adjustments.json"
+    text = path.read_text()
+    start = text.index(f'"id": "{journal_id}"')
+    end = text.find('"id": ', start + 1)
+    end = len(text) if end == -1 else end
+    path.write_text(text[:start] + text[start:end].replace(old, new) + text[end:])
+
+
+@pytest.mark.parametrize(
+    ("amount", "expected"),
+    [
+        ("48000.01", ("held", ["journal.possible_duplicate"])),
+        ("48480.00", ("held", ["journal.possible_duplicate"])),
+        ("49000.00", ("posted", [])),
+    ],
+    ids=["one cent", "1% of the earlier", "over 1%"],
+)
+def test_near_copy_within_one_percent_is_held(
+    data_copy: Path, amount: str, expected: tuple[str, list[str]]
+) -> None:
+    reprice_journal(data_copy, "JE-019", "48000.00", amount)
+
+    decided = by_id(decide(load_inputs(load_pack(data_copy))))
+
+    assert decided["JE-019"] == expected
+    assert decided["JE-014"] == ("posted", [])
+
+
+def test_near_copy_on_other_accounts_is_not_a_duplicate(data_copy: Path) -> None:
+    reprice_journal(data_copy, "JE-019", '"account": "6500"', '"account": "6100"')
+
+    decided = by_id(decide(load_inputs(load_pack(data_copy))))
+
+    assert decided["JE-019"] == ("posted", [])
+
+
 def test_journal_dated_before_acquisition_is_rejected(
     data_copy: Path, edit_input
 ) -> None:
