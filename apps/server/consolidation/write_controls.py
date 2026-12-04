@@ -13,7 +13,7 @@ from consolidation.journal_decisions import count_statuses
 from consolidation.pipeline import RunResult
 from consolidation.retranslate import FX_DIFFERENCES
 from consolidation.translate import PRESENTATION_CURRENCY
-from consolidation.write_format import footing, sources_text
+from consolidation.write_format import sources_text, with_rounding
 
 BALANCE_FIGURE = "sgd_bank_gbp"
 
@@ -38,21 +38,27 @@ def intercompany_difference(result: RunResult) -> dict[str, Any]:
         for cause in ic.causes
     ]
     parts = [cause.amount for cause in ic.causes] + [ic.unexplained]
-    residual = {
-        "total": -ic.residual,
-        "posted_to": FX_DIFFERENCES,
-        "by_invoice": by_invoice(ic.residual_by_invoice),
-        "rounding": footing(ic.residual_by_invoice.values(), -ic.residual),
-    }
-    return {
-        "currency": PRESENTATION_CURRENCY,
-        "total": ic.gap,
-        "sources": sources_text(ic.gap_sources),
-        "causes": causes,
-        "unexplained": ic.unexplained,
-        "rounding": footing(parts, ic.gap),
-        "income_expense_residual": residual,
-    }
+    residual = with_rounding(
+        {
+            "total": -ic.residual,
+            "posted_to": FX_DIFFERENCES,
+            "by_invoice": by_invoice(ic.residual_by_invoice),
+        },
+        list(ic.residual_by_invoice.values()),
+        -ic.residual,
+    )
+    return with_rounding(
+        {
+            "currency": PRESENTATION_CURRENCY,
+            "total": ic.gap,
+            "sources": sources_text(ic.gap_sources),
+            "causes": causes,
+            "unexplained": ic.unexplained,
+            "income_expense_residual": residual,
+        },
+        parts,
+        ic.gap,
+    )
 
 
 def balance_in_gbp(result: RunResult) -> Decimal | dict[str, Any]:

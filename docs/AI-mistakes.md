@@ -59,6 +59,15 @@ Running log for `VALIDATION.md`, which must list at least three things the AI to
 - **Caught by:** the AI, when `git status` showed the file modified straight after the commit (the pre-commit formatter had added a trailing newline), and the committed content turned out to contain the user's entry.
 - **Fix:** with the user's approval, and because nothing had been pushed, the commit was split: `f979ea1` has the loader with an empty overrides file, as its message says, and `02f30c0` has the user's override alone, byte-identical to what they wrote. Lesson applied: look at a file before staging it, especially one a human edits.
 
+## Checks that found the user's error, not the AI's
+
+The user recomputes every figure by hand. Twice the engine and the recompute disagreed and the engine was right; kept here because each shows a check doing its job in both directions.
+
+| # | What disagreed | What the check showed | Engine change |
+|---|---|---|---|
+| U1 | Total equity: the user's recompute gave 18,407,219.53, the engine 18,407,219.52 | The engine's unrounded total is 18,407,219.5189, and a recompute from the raw CSV figures that shares no engine code (entity closing net assets in GBP plus goodwill) gave the same to the last digit. Rounding the TB first, every line first, the cross rates, or building equity from rounded movements all gave .50, .51 or .52, never .53. The user's recompute had started from the opening equity in `prior_year_group.csv`, which is already rounded, and carried that forward | None. The check did expose a real presentation gap: the four equity components round to .51 while the total rounds to .52. Since `d7d3153` each figure is rounded on its own and the balance sheet shows a `rounding` line of 0.01 instead of nudging a component |
+| U2 | The user found 0.0031 GBP unaccounted for: the US records its investment in India at 8,274,373.43 USD, but 690,000,000 INR / 83.39 is 8,274,373.42607 USD | Traced in the engine: the acquisition entry eliminates the investment at its booked amount at the closing rate, against India's equity at spot, goodwill at closing and NCI at spot, and the remainder goes to 3300. The 0.00393 USD (0.0031 GBP at 1.2530) sits inside that entry's 84,001.757 translation leftover, so it reaches owners' translation reserve and total equity only in the fourth decimal. Goodwill and NCI do not move: both come from the INR figures in the note. `note.vs_parent_tb` compares in USD and stays silent, as the gap is within its 0.005 tolerance | None: the booked investment is used as given, and the rounding of a figure the parent itself recorded is not ours to correct |
+
 ## Caught by tests before commit
 
 Errors the AI made that a test caught before anything was committed, so no commit introduced them. Kept here because they show where checking paid off.

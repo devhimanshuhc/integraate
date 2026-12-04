@@ -52,6 +52,15 @@ def test_control_figures_match_the_recomputed_values(output: Path) -> None:
     assert "tb_us.csv:4" in difference["sources"]
 
 
+def test_intercompany_rounding_shows_only_where_parts_do_not_foot(
+    output: Path,
+) -> None:
+    difference = load(output, "control_figures_hc.json")["intercompany_difference"]
+
+    assert "rounding" not in difference
+    assert difference["income_expense_residual"]["rounding"] == Decimal("-0.01")
+
+
 def test_sgd_bank_is_null_with_a_reason(output: Path) -> None:
     sgd = load(output, "control_figures_hc.json")["sgd_bank_gbp"]
 
