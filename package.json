@@ -7,6 +7,7 @@
 		"start": "turbo run start",
 		"dev": "turbo run dev",
 		"prepare": "lefthook install",
+		"consolidate": "uv run --directory apps/server python -m consolidation",
 		"bootstrap": "pnpm install && pnpm package && pnpm --filter server bootstrap",
 		"ready": "pnpm lint:fix && pnpm typecheck && pnpm --filter server lint:fix",
 		"db:up": "docker compose up -d postgres",

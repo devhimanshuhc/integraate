@@ -8,7 +8,7 @@
 		"start": "uv run gunicorn -k uvicorn.workers.UvicornWorker app.main:app --bind 0.0.0.0:8000 --workers 2",
 		"lint": "uv run ruff check .",
 		"lint:fix": "uv run ruff check --fix . && uv run ruff format .",
-		"typecheck": "uv run mypy app config.py",
+		"typecheck": "uv run mypy app config.py consolidation",
 		"test": "uv run pytest",
 		"test:cov": "uv run pytest --cov-report=html",
 		"db:migrate": "uv run alembic upgrade head",

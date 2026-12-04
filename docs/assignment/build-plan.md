@@ -174,11 +174,11 @@ Counts before overrides: **12 posted / 2 rejected / 6 held**.
 
 Each step is its own commit with tests.
 
-1. Package skeleton; move `pack` and the note parser; `pnpm consolidate` writes `run_manifest.json` and `issues.json`; lefthook calls `python -m consolidation.pack --strict`.
+1. Package skeleton; move `pack` and the note parser; `pnpm consolidate` writes `run_manifest.json` and `issues.json`; lefthook calls `python -m consolidation.pack` (the strict check).
 2. Model and loaders; `tb.balances`; tests per format.
 3. Text guard, mapping, journal rules and overrides; tests per rule and per override case (stale hash, missing reviewer, JE-006 fixed but still held). The user adds the 2310 override.
 4. FX, retranslation, acquisition, translation.
 5. Intercompany, consolidation, statements, checks; forced-failure test writes only the two files.
-6. Control figures and writers; determinism test; independent recompute test (replaces `validation/scratch_recompute.py`, sharing only the input loader); "change an input" test.
+6. Control figures and writers; determinism test; independent recompute test (already moved to `tests/consolidation/test_independent_recompute.py` in step 1, sharing only the input loader); "change an input" test.
 7. Docs: architecture, `DECISIONS.md`, `VALIDATION.md`, reflection, transcripts.
 8. Only if time is left: `--suggest`.
