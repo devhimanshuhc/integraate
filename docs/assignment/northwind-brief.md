@@ -235,6 +235,8 @@ How to split `intercompany_difference` into causes (in transit, retranslation, b
 
 ## Suggested clarifying questions (up to 3, email before starting)
 
+**Sent on 2026-12-05** (the final three differ from the drafts below): (1) the missing GBP/SGD closing rate, (2) whether wrong data should be corrected through a logged override or only flagged, (3) NCI's share of India's translation difference. Working answers until Integraate replies are in `docs/DECISIONS-log.md`.
+
 1. **SGD closing rate:** `fx_rates.csv` has no GBP/SGD closing rate, which policy 3 needs for the UK DBS bank account (SGD 40,000). Should it be treated as missing and reported as null, or can you supply it?
 2. **Post-year-end journal:** JE-017 is dated 6 Jan 2025 but describes a rebate that may relate to FY2024. Should any journal dated after 31 Dec 2024 be rejected under policy 6, or assessed as an adjusting event?
 3. **UK sub-ledger difference:** UK debtors and creditors both exceed their sub-ledgers by 45,000. Should the TB be treated as authoritative and the difference only flagged, or is a contra/netting adjustment expected?

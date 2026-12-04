@@ -56,3 +56,7 @@ combined-report.json
 # protect-mcp / review-agent-governance hook receipts (local audit logs)
 receipts/
 review-receipts/
+
+# Engine output while developing.
+# REMINDER: remove this line and commit output/ at submission (see docs/assignment/requirements.md).
+output/

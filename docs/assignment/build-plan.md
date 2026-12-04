@@ -6,7 +6,7 @@ order: 2
 
 # Build plan
 
-Read `northwind-brief.md` first. This page records the design agreed on 2026-12-04. Engine rules for agents live in `.agents/skills/consolidation/SKILL.md`.
+Read `northwind-brief.md` first. Requirement-by-requirement status lives in `requirements.md`. This page records the design agreed on 2026-12-04. Engine rules for agents live in `.agents/skills/consolidation/SKILL.md`.
 
 ## Decisions taken
 
@@ -163,6 +163,49 @@ Journal status precedence when several rules fire: rejected > held > posted. Tex
 | No direct GBP/INR | Same-type cross rate | — |
 
 Counts before overrides: **12 posted / 2 rejected / 6 held**.
+
+## Control figure shapes
+
+Agreed on 2026-12-05. `control_figures_hc.json` has exactly the 12 appendix keys (`controls.CONTROL_FIGURE_KEYS`, guarded by `require_exact_keys`).
+
+- **Plain figures** are JSON numbers with exactly 2 dp, written from `Decimal`, never via `float`.
+- **A null figure** is an object, so the reason travels with it and no extra key is needed:
+
+  ```json
+  "sgd_bank_gbp": {"value": null, "reason": "No GBP/SGD closing rate in fx_rates.csv and no USD/SGD for a cross rate; see issues.json fx.rate_missing (tb_uk.csv:3)"}
+  ```
+
+- **`journals`** is counts only; which journal went where, and why, is in `issues.json`. A test checks the counts sum to the entries in `adjustments.json`.
+
+  ```json
+  "journals": {"posted": 12, "rejected": 2, "held": 6}
+  ```
+
+- **`intercompany_difference`** resolves both gaps. Each part is rounded on its own; when the rounded parts do not add up to the rounded total, a `rounding` line shows the gap instead of forcing a part.
+
+  ```json
+  "intercompany_difference": {
+    "currency": "GBP",
+    "total": 20066.42,
+    "causes": [
+      {"cause": "in_transit", "amount": 8108.54, "sources": ["intercompany.csv:6"]},
+      {"cause": "payable_not_retranslated", "amount": 11957.88,
+       "sources": ["tb_uk.csv:10", "fx_rates.csv:6"],
+       "by_invoice": {"INV-US-2201": 896.19, "INV-US-2224": 1192.09,
+                      "INV-US-2257": 7895.27, "INV-US-2268": 1974.33}}
+    ],
+    "unexplained": 0.00,
+    "income_expense_residual": {
+      "total": 1966.21, "posted_to": "7300",
+      "by_invoice": {"INV-US-2201": -1562.07, "INV-US-2224": -1266.17,
+                     "INV-US-2257": 5437.01, "INV-US-2268": -483.93,
+                     "INV-US-2291": -158.62},
+      "rounding": -0.01
+    }
+  }
+  ```
+
+  Figures above are from the first-pass recompute; the engine produces its own. Invoice references are data read from `intercompany.csv`, not hard-coded.
 
 ## Halts and failures
 
