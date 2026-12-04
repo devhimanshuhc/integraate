@@ -26,10 +26,12 @@ def test_india_profit_splits_at_the_acquisition_month() -> None:
 
 
 def test_pre_acquisition_profit_moves_to_retained_earnings_with_month_rows() -> None:
-    reserves = [l for l in split().lines if l.group_account == RETAINED_EARNINGS]
+    reserves = [
+        line for line in split().lines if line.group_account == RETAINED_EARNINGS
+    ]
 
     assert sum(line.amount for line in reserves) == Decimal("-18000000.00")
-    revenue = next(l for l in reserves if l.name.startswith("IN-REV"))
+    revenue = next(line for line in reserves if line.name.startswith("IN-REV"))
     assert [str(s) for s in revenue.sources] == [
         "in_pl_monthly.csv:2",
         "in_pl_monthly.csv:3",

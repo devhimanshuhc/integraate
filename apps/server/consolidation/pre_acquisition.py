@@ -87,10 +87,24 @@ def move_to_reserves(
     sources = tuple(row.source for row in pre)
     name = f"{line.account} {line.name}: before {completion:%Y-%m}, pre-acquisition"
     return [
-        Line(line.entity, line.account, name, -amount, line.currency, sources,
-             line.group_account),
-        Line(line.entity, RETAINED_EARNINGS, name, amount, line.currency, sources,
-             RETAINED_EARNINGS),
+        Line(
+            line.entity,
+            line.account,
+            name,
+            -amount,
+            line.currency,
+            sources,
+            line.group_account,
+        ),
+        Line(
+            line.entity,
+            RETAINED_EARNINGS,
+            name,
+            amount,
+            line.currency,
+            sources,
+            RETAINED_EARNINGS,
+        ),
     ]
 
 

@@ -1,9 +1,9 @@
 """Goodwill and non-controlling interest at acquisition (policy 4).
 
 Held in the acquired entity's functional currency. Ownership comes from entities.csv;
-the note's interest acquired is only cross-checked (acquisition_checks.py). Consideration
-and net assets at completion come from the note, whose rows are cross-checked against
-the TBs, the monthly P&L and the parent's recorded investment.
+the note's interest acquired is only cross-checked (acquisition_checks.py).
+Consideration and net assets at completion come from the note, whose rows are
+cross-checked against the TBs, the monthly P&L and the parent's recorded investment.
 """
 
 from dataclasses import dataclass
