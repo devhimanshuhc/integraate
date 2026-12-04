@@ -12,7 +12,7 @@ Read `northwind-brief.md` first. Requirement-by-requirement status lives in `req
 
 | Topic | Decision |
 |---|---|
-| Where the engine lives | Plain package `apps/server/consolidation/`, independent of FastAPI and the database |
+| Where the engine lives | Plain package `apps/server/consolidation/`, standard library only. The starter's FastAPI app, Postgres and Next.js app were removed on 2026-12-05 |
 | Python | 3.12, pinned; everything runs through `uv run` |
 | Command | `pnpm consolidate` → `uv run --directory apps/server python -m consolidation`, with optional `--data`, `--output`, and `--overrides` or `--no-overrides` (run on the data as given) |
 | Output | `output/` at the repo root; committed at submission so a rerun can be compared byte for byte |

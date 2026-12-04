@@ -7,7 +7,7 @@ description: Rules for the Northwind consolidation engine — the deterministic 
 
 Read `docs/assignment/northwind-brief.md` first. It explains the assignment, every input file, and the traps found so far.
 
-The engine is the package `apps/server/consolidation/`, run with `pnpm consolidate` from the repo root. It does not go through FastAPI routers or the database.
+The engine is the package `apps/server/consolidation/`, run with `pnpm consolidate` from the repo root. It uses the Python standard library only; the starter's FastAPI app, Postgres and Next.js app were removed on 2026-12-05 as not needed to run the assignment.
 
 ## Non-negotiables
 

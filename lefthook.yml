@@ -9,28 +9,17 @@ pre-commit:
     data-guard:
       priority: 2
       run: uv run --directory apps/server python -m consolidation.pack
-    package:
-      run: pnpm package
     parallel-checks:
       run: pnpm lefthook run parallel-checks
 
 parallel-checks:
   parallel: true
   commands:
-    lint:fix:
-      run: pnpm lint:fix
     test:
       run: pnpm test
-    typecheck:
-      run: pnpm typecheck
     # Check only, never fix: a lint error must stop the commit, not be rewritten
-    # behind it. lint:fix above is Biome and does not cover the Python server.
+    # behind it.
     ruff:
-      run: uv run --directory apps/server ruff check . && uv run --directory apps/server ruff format --check .
-    # Runs outside turbo's cache, so a cached typecheck can never hide a mypy error.
+      run: pnpm lint
     mypy:
-      run: uv run --directory apps/server mypy app config.py consolidation
-    # Staged files only. Blocks on errors, not warnings: the template's own UI code
-    # carries warnings, which would otherwise block the first edit to those files.
-    doctor:
-      run: pnpm doctor:staged
+      run: pnpm typecheck

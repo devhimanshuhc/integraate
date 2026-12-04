@@ -229,7 +229,7 @@ How to split `intercompany_difference` into causes (in transit, retranslation, b
   - explaining issues in plain English.
 
   Every LLM output is a *suggestion* that goes through deterministic checks. Data text is never executed as an instruction, and memo fields are never put into a prompt as instructions.
-- **The FastAPI + Next.js + Postgres stack is optional for grading.** The graded artifact is the CLI output plus the docs. The web app can become the human review queue for held journals and flagged issues (the "human override" signal), but only after the CLI is correct.
+- **The FastAPI + Next.js + Postgres stack is optional for grading** (removed from the repo on 2026-12-05, as nothing in the assignment needs it to run). The graded artifact is the CLI output plus the docs. The web app can become the human review queue for held journals and flagged issues (the "human override" signal), but only after the CLI is correct.
 - **AI transcripts are graded.** Export Claude Code sessions with `/export` into `/transcripts`. Commit in small steps; the history is reviewed. Keep a running list of AI mistakes and the commits that fixed them for `VALIDATION.md`.
 - **Prepare for the "change an input" drill.** The run must be deterministic, and each figure should be explainable from the rows it lists.
 
