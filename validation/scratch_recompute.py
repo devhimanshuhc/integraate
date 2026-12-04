@@ -4,10 +4,13 @@ Not part of the engine. Run from the repo root: python3 validation/scratch_recom
 """
 
 import csv
+import io
 from decimal import Decimal
-from pathlib import Path
 
-DATA = Path(__file__).resolve().parent.parent / "docs" / "Northwind_TakeHome_v2" / "data"
+from data_guard import load_pack
+
+PACK = load_pack()
+
 CENT = Decimal("0.01")
 
 EXPECTED = {
@@ -23,8 +26,8 @@ EXPECTED = {
 
 
 def read_rows(name: str) -> list[dict[str, str]]:
-    with open(DATA / name, newline="") as file:
-        return list(csv.DictReader(file))
+    text = PACK.contents[name].decode("utf-8")
+    return list(csv.DictReader(io.StringIO(text, newline="")))
 
 
 def rate(base: str, quote: str, rate_type: str) -> Decimal:
@@ -90,6 +93,8 @@ def goodwill_inr() -> Decimal:
 
 
 def main() -> None:
+    for issue in PACK.issues:
+        print(f"ISSUE {issue['file']}: {issue['detail']}")
     actual = {
         "opening_equity_gbp": opening_equity_gbp(),
         **intercompany(),

@@ -5,6 +5,10 @@ pre-commit:
     gitleaks:
       priority: 1
       run: pnpm gitleaks git --pre-commit --staged --redact --verbose
+    # The data pack must stay exactly as delivered (see validation/data_guard.py).
+    data-guard:
+      priority: 2
+      run: python3 validation/data_guard.py
     package:
       run: pnpm package
     parallel-checks:

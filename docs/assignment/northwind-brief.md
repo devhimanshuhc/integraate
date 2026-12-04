@@ -13,7 +13,7 @@ Read alongside the PDF. Every figure below was recomputed from the raw files wit
 
 You are given the year-end accounting exports of a small fictional group: a US parent, a UK subsidiary and an Indian subsidiary. You must build a program that **combines ("consolidates") them into one set of group financial statements in GBP**, run by one command. The maths is easy. What is tested is whether your system **notices the mistakes planted in the data, refuses to guess, keeps every number traceable to its source row, and ignores instructions hidden inside the data**. You must also explain your design and show how you used AI tools, including where the AI was wrong.
 
-> The PDF is written by **Plainflow** ("AI-native financial reporting for mid-to-large enterprises"), author @Kush. The submission is addressed to **Plainflow**.
+> **Plainflow** ("AI-native financial reporting for mid-to-large enterprises") is the company inside the scenario; the PDF is written in its voice, author @Kush. The assignment came from **Integraate Innovations**, and the submission goes back to Integraate.
 
 ## Logistics
 

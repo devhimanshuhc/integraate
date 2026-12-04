@@ -49,3 +49,10 @@ htmlcov
 apps/web/combined-report.json
 combined-report.json
 .playwright-mcp
+
+# Claude Code local overrides (machine-specific paths)
+.claude/settings.local.json
+
+# protect-mcp / review-agent-governance hook receipts (local audit logs)
+receipts/
+review-receipts/
