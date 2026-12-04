@@ -66,3 +66,11 @@ Emailed to Integraate on 2026-12-05. Until they reply, the engine runs on these 
 - **Chosen:** (b). `pnpm consolidate`, the tests and the pre-commit data check all run on 3.12 through uv.
 - **Trade-off:** a reviewer needs uv, which the server already requires. In return the run no longer depends on the machine's Python.
 - **AI suggestion:** the AI kept (a) alive with a `from __future__ import annotations` workaround. Not taken: the user had it pin 3.12.
+
+## D7. The intercompany exchange difference in 7300 goes to owners of the parent
+
+- **Date / commit:** 2026-12-05, `b3cb5f9` (difference posted) and `a8e8139` (profit attributed)
+- **Options:** (a) split the 1,966.21 difference between owners and NCI by some group-wide share; (b) attribute it to the entities whose intercompany items produced it; (c) attribute it to owners of the parent.
+- **Chosen:** (c). The intercompany items are between the US and the UK. The US is the parent and the UK is 100% owned, so no non-controlling interest holds any part of them, and none of the difference can belong to NCI. NCI's share of profit is computed from India's own lines only. Policy 5 says where the difference goes (7300), not who it belongs to.
+- **Trade-off:** simple and correct for this group. If intercompany trading with a partly owned subsidiary appears, the part of the difference that arises on its side would belong partly to NCI, and this rule would need to change. The engine would not notice that on its own.
+- **AI suggestion:** the AI attributed group-level differences to owners in step 5 and listed it as a choice to record, without giving the accounting reason. The reason here, that both parties are wholly owned, is the user's.

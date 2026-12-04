@@ -21,8 +21,10 @@ OUTPUT_FILES = (
 
 
 def rounded(amount: Decimal) -> Decimal:
-    """Policy 7: full precision until here, then 2 dp."""
-    return amount.quantize(CENT, rounding=ROUND_HALF_UP)
+    """Policy 7: full precision until here, then 2 dp. A rounded zero is written as
+    0.00, never -0.00, so reruns compare cleanly and readers see no stray sign."""
+    result = amount.quantize(CENT, rounding=ROUND_HALF_UP)
+    return result.copy_abs() if result.is_zero() else result
 
 
 def clear_previous_outputs(output_dir: Path) -> None:

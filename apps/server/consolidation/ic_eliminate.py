@@ -39,6 +39,7 @@ class Cause:
 class Intercompany:
     entries: tuple[Entry, ...]
     gap: Decimal
+    gap_sources: tuple[SourceRef, ...]
     causes: tuple[Cause, ...]
     unexplained: Decimal
     residual: Decimal
@@ -209,6 +210,7 @@ def eliminate_intercompany(
     return Intercompany(
         tuple(entry for entry in (balances, profit) if entry),
         gap,
+        balances.eliminates if balances else (),
         causes,
         unexplained,
         residual,

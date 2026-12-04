@@ -43,6 +43,9 @@ def test_gap_splits_into_in_transit_and_payable_not_retranslated() -> None:
         "payable_not_retranslated": Decimal("11957.88"),
     }
     assert cents(ic.unexplained) == 0
+    assert {"tb_us.csv:4", "tb_uk.csv:10", "intercompany.csv:6"} <= {
+        str(s) for s in ic.gap_sources
+    }
     by_invoice = ic.causes[1].by_invoice
     assert cents(sum(by_invoice.values(), Decimal(0))) == Decimal("11957.88")
 
