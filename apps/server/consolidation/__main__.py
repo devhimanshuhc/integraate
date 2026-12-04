@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from consolidation.load.acquisition_note import AcquisitionNoteFormatError
+from consolidation.model import InputFormatError
 from consolidation.pack import DEFAULT_DATA_DIR, REPO_ROOT, DataPackError
 from consolidation.pipeline import run
 from consolidation.write import clear_previous_outputs, write_run_outputs
@@ -24,7 +24,7 @@ def main(argv: list[str] | None = None) -> int:
     clear_previous_outputs(args.output)
     try:
         result = run(args.data)
-    except (DataPackError, AcquisitionNoteFormatError) as error:
+    except (DataPackError, InputFormatError) as error:
         print(f"HALT: {error}", file=sys.stderr)
         return EXIT_HALTED
     write_run_outputs(args.output, result)

@@ -2,12 +2,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from consolidation.load.acquisition_note import cross_check, parse_acquisition_note
-from consolidation.load.csv_rows import csv_rows
+from consolidation.acquisition_checks import cross_check
+from consolidation.load.acquisition_note import parse_acquisition_note
+from consolidation.load.inputs import load_inputs
 from consolidation.model import Issue
 from consolidation.pack import load_pack
+from consolidation.tb_checks import check_tb_balances
 
-ENGINE_STAGE = "step 1: data pack and acquisition note only; no statements yet"
+ENGINE_STAGE = "step 2: inputs loaded and checked; no statements yet"
 
 
 @dataclass(frozen=True)
@@ -18,15 +20,19 @@ class RunResult:
 
 def run(data_dir: Path) -> RunResult:
     pack = load_pack(data_dir)
+    inputs = load_inputs(pack)
     note = parse_acquisition_note(pack.text("acquisition_note.md"))
-    note_issues = cross_check(
-        note,
-        csv_rows(pack, "tb_in.csv"),
-        csv_rows(pack, "map_in.csv"),
-        csv_rows(pack, "in_pl_monthly.csv"),
-        csv_rows(pack, "tb_us.csv"),
-        csv_rows(pack, "fx_rates.csv"),
+    issues = sorted(
+        (
+            *pack.issues,
+            *check_tb_balances(inputs.trial_balances),
+            *cross_check(note, inputs),
+        ),
+        key=Issue.sort_key,
     )
-    issues = sorted((*pack.issues, *note_issues), key=Issue.sort_key)
-    run_manifest = {**pack.run_manifest, "engine_stage": ENGINE_STAGE}
+    run_manifest = {
+        **pack.run_manifest,
+        "engine_stage": ENGINE_STAGE,
+        "loaded": inputs.counts(),
+    }
     return RunResult(run_manifest, tuple(issues))

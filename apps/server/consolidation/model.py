@@ -2,6 +2,12 @@ from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 
+TOLERANCE = Decimal("0.005")
+
+
+class InputFormatError(Exception):
+    """An input's layout is not what the engine was written for; the run halts."""
+
 
 @dataclass(frozen=True)
 class SourceRef:
@@ -31,3 +37,16 @@ class Issue:
     def sort_key(self) -> tuple[tuple[tuple[str, int], ...], str, str]:
         positions = tuple((source.file, source.line or 0) for source in self.sources)
         return positions, self.rule, self.detail
+
+
+@dataclass(frozen=True)
+class Line:
+    entity: str
+    account: str
+    name: str
+    amount: Decimal
+    currency: str
+    sources: tuple[SourceRef, ...]
+    group_account: str | None = None
+    foreign_amount: Decimal | None = None
+    foreign_currency: str | None = None

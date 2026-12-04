@@ -68,4 +68,5 @@ def test_changed_input_is_reported_not_halted(
     assert run_cli(data_copy, output_dir) == 0
     issues = (output_dir / "issues.json").read_text()
     assert '"rule": "pack.differs_from_delivery"' in issues
-    assert '"rule": "note.vs_tb_in"' in issues
+    assert '"rule": "note.vs_acquiree_tb"' in issues
+    assert '"rule": "tb.balances"' in issues

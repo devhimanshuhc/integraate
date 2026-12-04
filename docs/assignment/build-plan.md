@@ -33,11 +33,15 @@ Read `northwind-brief.md` first. Requirement-by-requirement status lives in `req
 | `pipeline.py` | Run the steps in order and collect issues; no logic of its own |
 | `model.py` | `SourceRef`, `Line`, `Issue`, `Action`, `JournalDecision`, `Override` |
 | `pack.py` | `load_pack()` (halts only on a missing listed file) and the strict pre-commit check |
-| `load/trial_balances.py` | One reader per ERP format, each with an exact expected header |
+| `load/fields.py`, `load/csv_table.py` | Strict field parsers; CSV rows with an exact header and their source line |
+| `load/trial_balances.py` | One reader per ERP format, chosen by `erp_system` in `entities.csv` |
 | `load/reference.py` | Chart of accounts, mappings, entities, FX, sub-ledgers, prior-year equity, monthly P&L, IC documents |
 | `load/journals.py` | `adjustments.json`, with a line number for every field |
-| `load/acquisition_note.py` | Strict parser and cross-checks (moved from `validation/`) |
+| `load/acquisition_note.py` | Strict parser for the note |
+| `load/inputs.py` | Loads every input into one typed `Inputs` bundle |
 | `load/overrides.py` | `review/overrides.json`, strictly validated |
+| `tb_checks.py` | `tb.balances`: each trial balance nets to zero |
+| `acquisition_checks.py` | `note.*` cross-checks; acquired entity and parent found from `entities.csv` |
 | `text_guard.py` | Detects text addressed to automated tools in every free-text field |
 | `mapping.py` | Local → group mapping and its checks |
 | `journals.py` | Journal rules, overrides, and posted / rejected / held decisions |
