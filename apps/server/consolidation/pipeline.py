@@ -11,6 +11,8 @@ from consolidation.fx import (
     rate_overrides,
     rate_problems,
 )
+from consolidation.ic_eliminate import Intercompany, eliminate_intercompany
+from consolidation.ic_transit import Transit, find_in_transit
 from consolidation.journal_decisions import (
     JournalResult,
     count_statuses,
@@ -55,6 +57,8 @@ class RunResult:
     splits: tuple[Split, ...]
     acquisition: Acquisition | None
     translation: Translation
+    transit: Transit
+    intercompany: Intercompany
 
 
 def entity_lines(
@@ -62,6 +66,7 @@ def entity_lines(
     journals: JournalResult,
     retranslation: Retranslation,
     splits: tuple[Split, ...],
+    transit: Transit,
 ) -> dict[str, list[Line]]:
     """Every line in each entity's own currency, ready to translate."""
     lines: dict[str, list[Line]] = {e: list(ls) for e, ls in mapped.lines.items()}
@@ -69,6 +74,7 @@ def entity_lines(
         *(line for ls in journals.posted_lines.values() for line in ls),
         *retranslation.lines,
         *(line for split in splits for line in split.lines),
+        *(line for item in transit.in_transit for line in item.lines),
     )
     for line in extra:
         lines.setdefault(line.entity, []).append(line)
@@ -96,8 +102,12 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
     retranslation = retranslate(mapped.lines, inputs, finder)
     splits = tuple(split_acquired(mapped.lines, inputs))
     acquisition, acquisition_issues = account_for(note, inputs)
+    transit = find_in_transit(inputs, mapped.lines, finder)
     translation = translate(
-        entity_lines(mapped, journals, retranslation, splits), inputs, finder
+        entity_lines(mapped, journals, retranslation, splits, transit), inputs, finder
+    )
+    intercompany = eliminate_intercompany(
+        translation, transit, retranslation, inputs.intercompany
     )
     used = resolver.used | journals.used_overrides | finder.used
     issues = sorted(
@@ -113,6 +123,8 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
             *(issue for split in splits for issue in split.issues),
             *acquisition_issues,
             *translation.issues,
+            *transit.issues,
+            *intercompany.issues,
             *applied_mapping_overrides(inputs, resolver),
             *applied_rate_overrides(finder),
             *stale,
@@ -145,4 +157,6 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
         splits,
         acquisition,
         translation,
+        transit,
+        intercompany,
     )

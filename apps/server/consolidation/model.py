@@ -40,6 +40,17 @@ class Issue:
 
 
 @dataclass(frozen=True)
+class Entry:
+    """A consolidation entry in GBP: its lines net to zero; `eliminates` lists the
+    source rows of the balances it removes or records."""
+
+    kind: str
+    description: str
+    lines: tuple["Line", ...]
+    eliminates: tuple[SourceRef, ...]
+
+
+@dataclass(frozen=True)
 class Line:
     entity: str
     account: str
