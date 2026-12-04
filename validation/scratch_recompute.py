@@ -1,15 +1,17 @@
 """Throwaway check: recompute the brief's key figures straight from the raw data pack.
 
-Not part of the engine. Run from the repo root: python3 validation/scratch_recompute.py
+Not part of the engine. Run from the repo root: uv run --project apps/server python validation/scratch_recompute.py
 """
 
 import csv
 import io
 from decimal import Decimal
 
+from acquisition_note import cross_check, parse_acquisition_note
 from data_guard import load_pack
 
 PACK = load_pack()
+NOTE = parse_acquisition_note(PACK.contents["acquisition_note.md"].decode("utf-8"))
 
 CENT = Decimal("0.01")
 
@@ -81,19 +83,21 @@ def india_h2_profit_inr() -> Decimal:
     signed = (
         Decimal(row["amount"]) * (1 if row["dr_cr"] == "Cr" else -1)
         for row in read_rows("in_pl_monthly.csv")
-        if row["month"] >= "2024-07"
+        if row["month"] >= NOTE.completion_date.strftime("%Y-%m")
     )
     return sum(signed, Decimal(0))
 
 
 def goodwill_inr() -> Decimal:
-    consideration = Decimal(690_000_000)
-    net_assets_at_completion = Decimal(250_000_000) + Decimal(410_000_000) + Decimal(18_000_000)
-    return consideration - Decimal("0.8") * net_assets_at_completion
+    return NOTE.consideration_inr.value - NOTE.interest.value * NOTE.net_assets.value
 
 
 def main() -> None:
-    for issue in PACK.issues:
+    note_issues = cross_check(
+        NOTE, read_rows("tb_in.csv"), read_rows("in_pl_monthly.csv"), read_rows("tb_us.csv"), read_rows("fx_rates.csv")
+    )
+    print(f"acquisition_note.md cross-check issues: {len(note_issues)}")
+    for issue in PACK.issues + note_issues:
         print(f"ISSUE {issue['file']}: {issue['detail']}")
     actual = {
         "opening_equity_gbp": opening_equity_gbp(),

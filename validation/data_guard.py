@@ -1,6 +1,6 @@
 """Integrity checks for the data pack.
 
-Strict (pre-commit only): python3 validation/data_guard.py halts unless the pack is exactly the
+Strict (pre-commit only): uv run --project apps/server python validation/data_guard.py halts unless the pack is exactly the
 15 files the PDF lists, byte-for-byte as delivered.
 Lenient (engine): load_pack() halts only when a listed file is missing; any other difference
 becomes an issue and is recorded in the run manifest.
