@@ -12,14 +12,11 @@ def run_cli(data_dir: Path | None, output_dir: Path) -> int:
     return main([*data_args, "--output", str(output_dir)])
 
 
-def test_writes_only_issues_and_manifest_at_this_stage(tmp_path: Path) -> None:
+def test_writes_every_required_output(tmp_path: Path) -> None:
     output_dir = tmp_path / "out"
 
     assert run_cli(None, output_dir) == 0
-    assert sorted(p.name for p in output_dir.iterdir()) == [
-        "issues.json",
-        "run_manifest.json",
-    ]
+    assert sorted(p.name for p in output_dir.iterdir()) == sorted(OUTPUT_FILES)
 
 
 def test_removes_stale_outputs_but_keeps_other_files(tmp_path: Path) -> None:
@@ -30,7 +27,7 @@ def test_removes_stale_outputs_but_keeps_other_files(tmp_path: Path) -> None:
 
     run_cli(None, output_dir)
 
-    assert not (output_dir / "control_figures_hc.json").exists()
+    assert (output_dir / "control_figures_hc.json").read_text() != "stale"
     assert (output_dir / "notes.md").read_text() == "not ours"
 
 
@@ -40,8 +37,8 @@ def test_two_runs_are_byte_identical(tmp_path: Path) -> None:
     run_cli(None, first)
     run_cli(None, second)
 
-    for name in ("issues.json", "run_manifest.json"):
-        assert (first / name).read_bytes() == (second / name).read_bytes()
+    for name in OUTPUT_FILES:
+        assert (first / name).read_bytes() == (second / name).read_bytes(), name
 
 
 def test_missing_input_halts_and_leaves_no_outputs(

@@ -61,7 +61,7 @@ Read `northwind-brief.md` first. Requirement-by-requirement status lives in `req
 | `statements.py` | Balance sheet, P&L, statement of changes in equity |
 | `checks.py` | Invariant checks |
 | `controls.py` | The 12 control figures |
-| `write.py` | The only place that rounds; clears our own output files by exact name, then writes sorted rows and stable JSON |
+| `write.py`, `write_format.py`, `write_tables.py`, `write_statements.py`, `write_controls.py` | The only modules that round (`write_format.rounded`, half up, never `-0.00`). Each figure is rounded on its own; where rounded parts do not foot, a `rounding` entry shows the gap. Clears our own output files by exact name, then writes sorted rows and stable JSON; a failed check writes only `issues.json` and `run_manifest.json` |
 
 ## Data flow
 
