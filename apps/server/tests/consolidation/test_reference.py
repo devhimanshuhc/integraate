@@ -59,6 +59,18 @@ def test_prior_year_equity_and_subledgers_load() -> None:
     assert len(INPUTS.subledger_controls) == 6
 
 
+@pytest.mark.parametrize("bad", ["Apr-24", "2024-4", "2024-13", "2024/04"])
+def test_month_not_written_yyyy_mm_halts(data_copy: Path, edit_input, bad: str) -> None:
+    edit_input(
+        "in_pl_monthly.csv",
+        "IN-REV,Revenue from operations,2024-04",
+        f"IN-REV,Revenue from operations,{bad}",
+    )
+
+    with pytest.raises(InputFormatError, match=r"in_pl_monthly\.csv:2 month"):
+        load_inputs(load_pack(data_copy))
+
+
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [

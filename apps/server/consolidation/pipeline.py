@@ -4,6 +4,7 @@ from typing import Any
 
 from consolidation.accounts import AccountResolver, mapping_overrides
 from consolidation.acquisition_checks import cross_check
+from consolidation.fx import rate_problems
 from consolidation.journal_decisions import (
     count_statuses,
     decide_journals,
@@ -55,6 +56,7 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
         (
             *pack.issues,
             *check_tb_balances(inputs.trial_balances),
+            *rate_problems(inputs.fx_rates),
             *cross_check(note, inputs),
             *scan_non_journal_text(pack, inputs),
             *mapped.issues,

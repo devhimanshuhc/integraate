@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from consolidation.fx import usable_rates
 from consolidation.load.acquisition_note import SOURCE, AcquisitionNote, NoteFigure
 from consolidation.load.inputs import Inputs
 from consolidation.load.reference import Entity, FxRate, MonthlyAmount
@@ -98,7 +99,7 @@ def profit_before(monthly: tuple[MonthlyAmount, ...], completion: date) -> Evide
 def spot_rate(inputs: Inputs, base: str, quote: str, on: date) -> FxRate | None:
     rates = [
         r
-        for r in inputs.fx_rates
+        for r in usable_rates(inputs.fx_rates)
         if (r.base, r.quote, r.rate_type, r.as_of)
         == (base, quote, "spot", on.isoformat())
     ]

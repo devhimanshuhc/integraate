@@ -7,6 +7,7 @@ from decimal import Decimal
 from consolidation.model import InputFormatError
 
 PLAIN_DECIMAL = re.compile(r"-?\d+(?:\.\d+)?")
+MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
 
 
 def parse_decimal(text: object, where: str) -> Decimal:
@@ -21,6 +22,12 @@ def parse_decimal(text: object, where: str) -> Decimal:
 
 def parse_optional_decimal(text: str, where: str) -> Decimal | None:
     return None if text == "" else parse_decimal(text, where)
+
+
+def parse_month(text: str, where: str) -> str:
+    if not MONTH.fullmatch(text):
+        raise InputFormatError(f"{where}: {text!r} is not a month written YYYY-MM")
+    return text
 
 
 def parse_iso_date(text: str, where: str) -> date:

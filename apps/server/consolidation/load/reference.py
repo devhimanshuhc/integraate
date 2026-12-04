@@ -9,6 +9,7 @@ from consolidation.load.fields import (
     parse_choice,
     parse_decimal,
     parse_iso_date,
+    parse_month,
     parse_optional_decimal,
     signed_by_flag,
 )
@@ -276,7 +277,7 @@ def load_monthly_pl(
             MonthlyAmount(
                 entity=entity.entity_id,
                 account=r["ledger_code"],
-                month=r["month"],
+                month=parse_month(r["month"], r.where("month")),
                 amount=signed_by_flag(
                     parse_decimal(r["amount"], r.where("amount")),
                     r["dr_cr"],
