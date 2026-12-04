@@ -1,0 +1,82 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"includes": [
+			"**",
+			"!**/*.spec.ts",
+			"!**/*.test.ts",
+			"!**/*.test.tsx",
+			"!**/__tests__",
+			"!pnpm-lock.yaml"
+		],
+		"ignoreUnknown": false
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab",
+		"indentWidth": 2
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"complexity": { "noStaticOnlyClass": "off" },
+			"suspicious": {
+				"noExplicitAny": "error"
+			}
+		}
+	},
+	"markdown": {
+		"formatter": {
+			"enabled": false
+		}
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "double"
+		},
+		"parser": {
+			"unsafeParameterDecoratorsEnabled": true
+		}
+	},
+	"assist": {
+		"enabled": true,
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["apps/web/**", "packages/ui/**"],
+			"linter": {
+				"rules": {
+					"a11y": {
+						"useKeyWithClickEvents": "off",
+						"noStaticElementInteractions": "off",
+						"noRedundantRoles": "off",
+						"useSemanticElements": "off"
+					},
+					"suspicious": {
+						"noUnknownAtRules": "off",
+						"noArrayIndexKey": "off"
+					}
+				},
+				"domains": {
+					"next": "recommended",
+					"react": "recommended"
+				}
+			},
+			"css": {
+				"parser": {
+					"tailwindDirectives": true
+				}
+			}
+		}
+	]
+}
