@@ -1,67 +1,49 @@
 ---
 title: Architecture
-description: How the Northwind consolidation system is built, where an LLM does and does not belong, how it handles failure, how it validates itself, and how an auditor traces any figure. Outline only for now.
+description: The Northwind consolidation system - agent topology, where code ends and the LLM begins, failure modes, validation, and how to trace any figure. Outline only for now.
 order: 2
 ---
 
 # Architecture
 
-> **Status: outline.** Headings, the points each section will make, and the evidence it will cite. Text to come. Budget: 6 pages at most (PDF §3.1), shown per section.
+Outline: one line per section saying what it will say. Word budgets add up to 2,800, about 6 pages (`docs/WRITING-RULES.md`).
 
-## 1. Summary (½ page)
+## The agent topology you would use for the full product, and why
 
-- The problem in two sentences: three entities, three currencies, an acquisition in the year, messy inputs with planted traps.
-- What runs: `pnpm consolidate` writes eight files to `output/` in about a second; the same inputs give byte-identical files.
-- The shape: a deterministic Python pipeline does every figure; humans decide through a hashed overrides file; no LLM touches a number.
-- Headline figures from the run, quoted from `control_figures_hc.json`, not typed.
+(~650 words) I'd keep one deterministic pipeline that computes every figure, with three narrow assistants beside it (mapping proposals, journal review, figure explanation) that only write suggestions to a human review queue. I'll show it in the doc's one diagram, and argue that each assistant having one input, one output and a code check after it beats a large agent graph for work that the 42 Python files in `apps/server/consolidation/` already do; the prototype ships none of the three, because every figure must be reproducible (D1).
 
-## 2. Agent topology for the full product, and why (1 page)
+## Where you draw the line between deterministic code and LLM reasoning, and where the AI actually earns its place
 
-- Diagram: deterministic pipeline in the middle; three narrow assistants at the edges; a human review queue between them and the figures.
-- **Intake assistant:** proposes a loader layout for a new ERP export and a mapping for unmapped or suspicious accounts (today: `IN-GST-ITC`, UK `2310`). Output is a proposed override, never a posting.
-- **Journal review assistant:** reads descriptions to suggest likely duplicates and double counts the general rules miss (JE-014 / JE-019 wording, JE-012 vs JE-020), and drafts the reason a reviewer signs.
-- **Explanation assistant:** answers "why is this figure what it is" by walking the source rows already in the outputs; it reads, it cannot write.
-- Why this shape and not more agents: each assistant has one input, one output type, and a deterministic check after it. A larger agent graph adds failure points to a problem a few hundred lines of code solve (PDF §6, "what will hurt you").
-- Why the prototype ships none of them: D1. Every figure must be reproducible; suggestions would be the first thing added, behind the same override gate.
+(~450 words) Code does everything that produces a number (parsing, mapping, FX, eliminations, NCI, goodwill, statements, checks), an LLM may only suggest where judgement on free text is needed (is JE-019 a copy of JE-014, is JE-012 an accrual), and nothing but a named human in `review/overrides.json` can post, approve or exempt; in building this the AI earned its place on loaders, tests and docs and lost it on accounting judgement, which `docs/AI-mistakes.md` records with commits.
 
-## 3. Where code ends and LLM reasoning begins (¾ page)
+## How you handle failure modes: wrong mappings, data that doesn't balance, intercompany disagreements, missing rates, untrusted text inside the data
 
-- Table: each sub-problem, its reliability need, and who does it.
-  - Parsing, mapping, FX, retranslation, translation, eliminations, NCI, goodwill, statements, checks: **code**. Wrong by a cent is wrong.
-  - Reading free text for intent (is this a duplicate, is this an accrual): **LLM may suggest**, a human decides.
-  - Anything that approves, posts, exempts or skips a check: **neither**; only a named human through an override, and never past an invariant.
-- Text in the data is data: it can make an outcome more cautious, never less (JE-006).
-- Where the AI earned its place in building this: speed on loaders, tests and docs; where it did not: accounting judgment (link to `AI-mistakes.md` and the decisions log).
+(~900 words across the five parts below) The engine never corrects data: it blocks, assumes or flags each problem in `output/issues.json` (17 issues on the delivered pack), halts with file and line when an input's layout changes, and leaves corrections to a reviewer.
 
-## 4. Failure modes and what the system does (1¼ pages)
+### Wrong mappings
 
-One row each: how it is detected, what the run does (blocked / assumed / flagged / halt), where it shows.
+UK `2310 Deferred income` maps to revenue (`map_uk.csv:12`), which `mapping.name_matches_other_group_account` flags because the name matches group account 2300, and the 180,000 is corrected only by a reviewer's override bound to a hash of that row; an account that can't be mapped (`IN-GST-ITC` in JE-016) is held, never guessed.
 
-- **Layout changes** (a renamed column, a number where text belongs, broken JSON, non-UTF-8): halt with file and line. A byte-order mark is accepted.
-- **Wrong mappings:** `mapping.name_matches_other_group_account` (UK 2310 → revenue), unmapped and unknown accounts blocked; correction only by override (D3).
-- **Data that doesn't balance:** `tb.balances`, `journal.unbalanced`, `subledger.reconciles` (UK 45,000 on both sides), `monthly.reconciles_to_tb`, `equity.opening_ties`.
-- **Journals:** outside period, duplicates and near duplicates (1%), accounts that can't be mapped, months already booked, balances pushed to the wrong side; precedence rejected > held > posted; counts 12 / 2 / 6.
-- **Intercompany disagreements:** invoice in transit (recorded at closing, policy 5), payable not retranslated (policy 3), booking rate out of line (INV-US-2257), the gap split by cause and the leftover to 7300.
-- **Missing or bad rates:** rate finder order (override, as given, inverse, same-type cross rate, else missing); never another rate type; GBP/SGD closing missing → `sgd_bank_gbp` null with a reason, affected figures listed.
-- **Untrusted text:** every CSV cell, markdown line and journal field scanned; a hit holds a journal and flags anything else; the JE-006 memo reported, not obeyed.
-- **Acquisition facts that disagree:** note vs entities, TB, monthly P&L and the parent's investment, cross-checked at 0.005; ownership from `entities.csv`.
+### Data that doesn't balance
 
-## 5. Validation and the self-correction loop (1 page)
+I check each TB, each journal, the sub-ledgers and opening equity, and say what each one found: JE-006 is out by 1,200 and rejected, UK debtors and creditors both exceed their sub-ledgers by 45,000 (`subledger_controls.csv:4,5`, flagged, not adjusted), and opening equity ties to `prior_year_group.csv` to the cent.
 
-- Before output, in order: strict loaders → cross-checks and reconciliations (flag) → invariants (stop): group TB nets to zero, every entry nets to zero, balance sheet balances, posted journals balance, equity rolls forward.
-- When an invariant fails: only `issues.json` and `run_manifest.json` are written, exit 1; tested by forcing a failure.
-- Self-correction is routed, not automatic: the engine never fixes data; a reviewer writes an override bound to the content hash of what they saw; a changed target makes the override stale and ignored.
-- Independent recomputation: tests that recompute figures by a different path from raw files (opening equity, India translation difference, NCI, goodwill, total equity from entity net assets).
-- Repeatability: byte-identical reruns; the "change an input" test predicts the effect before running (GBP/SGD rate added → +111.39 on four figures, NCI and goodwill unchanged).
-- Rounding: full precision until the writers; each figure rounded on its own; `rounding` lines where parts don't foot (policy 7).
-- Pre-commit: data pack hash, ruff, mypy, tests (`e9168cc` and why).
+### Intercompany disagreements
 
-## 6. How an auditor traces a figure (¾ page)
+The 20,066.42 GBP gap between the US receivable and the UK payable splits into 8,108.54 for INV-US-2291 in transit (`intercompany.csv:6`, booked by the UK at closing, policy 5) and 11,957.88 for a payable not retranslated (policy 3), with nothing unexplained; the 1,966.21 left on income and expense goes to 7300, and the odd booking rate on INV-US-2257 (`intercompany.csv:9`) is flagged.
 
-- Walk-through 1, `goodwill_closing` 1,375,815.07: control figure → balance sheet line 1700 → `consolidated_tb.csv` row 1700 with its sources and `E04` → `eliminations.csv` E04 → `acquisition_note.md:5,14`, `entities.csv:4`, `fx_rates.csv:6,11`.
-- Walk-through 2, 7300 at 9,991.67: retranslation of `tb_uk.csv:10` at `fx_rates.csv:6` (11,957.88), then `E02: -1966.21` from the intercompany elimination; each issue in `issues.json` names the same rows.
-- What every row carries: file and editor line number for each input row, mapping row, rate row and override used; `run_manifest.json` holds input hashes and the overrides hash.
+### Missing rates
 
-## 7. Known limits (¼ page)
+The rate finder takes an override, then the rate as given, its inverse, or a same-type cross rate, and otherwise reports it missing, never another rate type; there is no GBP/SGD closing rate, so `sgd_bank_gbp` is null with its reason, the line stays at its booked 23,010.00 (`tb_uk.csv:3`) and the issue lists the four figures left partly unknown.
 
-- Point to the reflection for scale and the 3-month version; list here only the limits that affect the figures today (JE-012 held by a general rule, D4; the SGD line at its booked amount; IC difference attributed to owners, D7).
+### Untrusted text inside the data
+
+Every CSV cell, markdown line and journal field is scanned for text aimed at automated tools; the JE-006 memo (`adjustments.json:112`) asks to be approved and left out of the report, so it is reported, the journal stays rejected, and if its imbalance were fixed it would still be held, because text can only make an outcome more cautious.
+
+## Your validation and self-correction loop: what is checked before output, and what happens when a check fails
+
+(~500 words) Before anything is written the run passes strict loaders, cross-checks at 0.005, reconciliations and 12 invariants (`checks.py`, among them group TB nets to zero and the balance sheet balances); if one fails, only `issues.json` and `run_manifest.json` are written and the exit code is 1. Self-correction goes through a human, not the engine: a reviewer's override is tied to a hash of what they saw and ignored if that changes. 243 tests include independent recomputes and a change-an-input test that predicts +111.39 before running.
+
+## How an auditor traces any figure on the statements back to source rows
+
+(~300 words) I'll walk one figure end to end: `goodwill_closing` 1,375,815.07 in `control_figures_hc.json` → account 1700 in `balance_sheet.json` → row 1700 of `consolidated_tb.csv` with its sources and `E04` → entry E04 in `eliminations.csv` → `acquisition_note.md:5,14`, `entities.csv:4` and `fx_rates.csv:6,11`, and show that every issue names the same rows.
