@@ -15,6 +15,7 @@ Running log for `VALIDATION.md`, which must list at least three things the AI to
 | 3 | Hard-coded India's local ledger codes in the acquisition-note cross-checks | AI, in its own review | `34347d3` | `5ee6a0b` |
 | 4 | Reported 6 tracked receipt files when there were 10 | AI, before deleting | chat report | `1dada1e` |
 | 5 | The brief said JE-009 leaves accruals at a 22,500 debit; it is 15,700 | AI, while designing a rule | `545133d` | `7ba4c13` |
+| 6 | Committed the user's 2310 override inside an engine commit whose message called the file empty | AI, right after committing | `2771e94` (unpushed, rewritten) | `f979ea1`, `02f30c0` |
 
 ## 1. Submission addressed to Plainflow
 
@@ -50,6 +51,13 @@ Running log for `VALIDATION.md`, which must list at least three things the AI to
 - **Why it matters:** the outcome is the same (JE-009 is held either way), but a figure in the brief that doesn't follow the engine's own replay order is exactly the kind of number the interview asks you to defend.
 - **Caught by:** the AI, while designing the `journal.flips_balance_sign` rule, which replays journals in file order.
 - **Fix:** the brief and the build plan now give 15,700 and say why. `7ba4c13`.
+
+## 6. A human decision committed under the wrong message
+
+- **What happened:** while the AI was preparing the overrides-loader commit, the user wrote their 2310 override into `review/overrides.json`. The AI ran `git add` on the file without looking at it, so the override went into the engine commit `2771e94`, whose message described the file as empty.
+- **Why it matters:** a human decision ended up hidden inside an engine commit with a message that misdescribed it. The repo history is reviewed, and overrides are meant to show who decided what, and when.
+- **Caught by:** the AI, when `git status` showed the file modified straight after the commit (the pre-commit formatter had added a trailing newline), and the committed content turned out to contain the user's entry.
+- **Fix:** with the user's approval, and because nothing had been pushed, the commit was split: `f979ea1` has the loader with an empty overrides file, as its message says, and `02f30c0` has the user's override alone, byte-identical to what they wrote. Lesson applied: look at a file before staging it, especially one a human edits.
 
 ## Caught by tests before commit
 
