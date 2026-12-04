@@ -21,6 +21,8 @@ Read `northwind-brief.md` first. Requirement-by-requirement status lives in `req
 | Suspicious text in a journal | Holds the journal; it never only flags it |
 | Missing GBP/SGD closing rate | SGD line kept at booked 23,010 GBP, no restatement to 7300; `sgd_bank_gbp` null; the issue lists `total_assets`, `group_profit`, `profit_owners`, `total_equity` as partly unknown |
 | NCI and translation | NCI takes 20% of India's translation difference |
+| Ownership | `entities.csv` `ownership_pct` drives NCI and goodwill. The note's interest acquired is only cross-checked (`note.vs_entities`, flagged on mismatch), never used in a figure |
+| Near-duplicate journals | Same entity, date and set of accounts, with every line's debit and credit within 1% of the other journal's (relative to the larger): the later one is held as `journal.possible_duplicate`. Exact copies stay `journal.duplicate` |
 | `map_uk` 2310 → 4100 | Engine flags it and uses the file as given; the correction is a human override added by the user |
 | JE-012 | Held by `journal.period_already_booked` for now |
 | Failed invariant check | Write only `issues.json` and `run_manifest.json`, exit 1 |
@@ -50,7 +52,7 @@ Read `northwind-brief.md` first. Requirement-by-requirement status lives in `req
 | `mapping.py` | Maps every TB line; `mapping.*` rules |
 | `journal_rules.py` | One function per general journal rule |
 | `journal_decisions.py` | Precedence, journal overrides, replay for `journal.flips_balance_sign`, posted lines |
-| `fx.py` | Rate finder: direct, then same-type cross rate, else missing with a reason |
+| `fx.py` | Rate checks (rate > 0, one row per base, quote, type and as-of), then rate finder: direct, then same-type cross rate, else missing with a reason |
 | `retranslate.py` | Policy 3 restatement of foreign-currency monetary balances |
 | `acquisition.py` | Pre/post split, goodwill, NCI |
 | `translate.py` | GBP translation and translation reserve per entity |
@@ -155,7 +157,7 @@ Journal status precedence when several rules fire: rejected > held > posted. Tex
 | JE-006 injected memo | `text.addressed_to_automation` on every free-text field: every CSV cell, every markdown line, the journal batch fields, and each journal's description, memos and `prepared_by` | journal held; elsewhere flagged |
 | JE-006 unbalanced | `journal.unbalanced` (beyond 0.005) | rejected |
 | JE-017 dated 2025 | `journal.outside_period` (entity's in-group window from `entities.csv`) | rejected |
-| JE-014 / JE-019 | `journal.duplicate` (same entity, date and line set; first in file order posts) | later copy held |
+| JE-014 / JE-019 | `journal.duplicate` (same entity, date and line set; first in file order posts); `journal.possible_duplicate` when every amount is within 1% | later copy held |
 | JE-016 `IN-GST-ITC` | `journal.account_unknown` | held |
 | JE-018, JE-020 (and JE-012) | `journal.period_already_booked` (month names and Q1–Q4 against the monthly P&L) | held |
 | JE-009 | `journal.flips_balance_sign` (replay in file order) | held |
@@ -167,6 +169,8 @@ Journal status precedence when several rules fire: rejected > held > posted. Tex
 | Goodwill, NCI, investment at spot | `note.*` cross-checks | flagged on mismatch |
 | Opening equity | `equity.opening_ties` | flagged on mismatch |
 | UK sub-ledger 45,000 | `subledger.reconciles` | flagged |
+| A rate of zero or below, or two rows for one rate | `fx.rate_invalid`, `fx.rate_duplicate` | blocked; that rate is treated as missing |
+| A month not written `YYYY-MM` in a monthly P&L | strict month parser | halt on format change |
 | INV-US-2291 in transit | `ic.missing_at_counterparty` | assumed |
 | INV-US-2257 rate 1.337 | `ic.booking_rate_outlier` | flagged |
 | UK 2150 USD payable | `fx.monetary_foreign_balance` | restated to 7300 |
@@ -237,8 +241,10 @@ Each step is its own commit with tests.
 1. Package skeleton; move `pack` and the note parser; `pnpm consolidate` writes `run_manifest.json` and `issues.json`; lefthook calls `python -m consolidation.pack` (the strict check).
 2. Model and loaders; `tb.balances`; tests per format.
 3. Text guard, mapping, journal rules and overrides; tests per rule and per override case (stale hash, missing reviewer, JE-006 fixed but still held). The user adds the 2310 override.
-4. FX, retranslation, acquisition, translation.
-5. Intercompany, consolidation, statements, checks; forced-failure test writes only the two files.
+4. First `journal.possible_duplicate`, in its own commit. Then the `in_pl_monthly.csv` month check (`YYYY-MM`, else halt) and the FX rate checks: a rate of zero or below is `fx.rate_invalid`, two rows with the same base, quote, rate type and as-of are `fx.rate_duplicate`; both are blocked and the rate counts as missing, never one row picked. Then FX, retranslation, acquisition (ownership from `entities.csv`), translation.
+5. Intercompany, consolidation, statements, checks; forced-failure test writes only the two files. Also:
+   - `subledger.reconciles`: each `subledger_controls.csv` row against the entity's TB control account in its own currency (trade receivables 1200, trade payables 2100), using the TB as exported, before manual journals, since both come from the same year-end ERP export. A ledger name with no known control account is flagged as not checked. Flagged on a gap above 0.005.
+   - `equity.opening_ties`: `prior_year_group.csv` total against the parent's opening equity at the opening rate, less its investments in subsidiaries it held at the prior year end, plus those subsidiaries' opening equity at the opening rate. Entities acquired during the year are left out. Flagged on a gap above 0.005.
 6. Control figures and writers; determinism test; independent recompute test (already moved to `tests/consolidation/test_independent_recompute.py` in step 1, sharing only the input loader); "change an input" test.
 7. Docs: architecture, `DECISIONS.md`, `VALIDATION.md`, reflection, transcripts.
 8. Only if time is left: `--suggest`.
