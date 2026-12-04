@@ -48,9 +48,9 @@ Status: **Done** · **Partial** · **Planned** (step) · **Open** (needs the use
 | 2 | Working prototype in Git, consolidates end to end, writes `/output` | `pnpm consolidate` → `output/` | Partial (step 1: pack + note only) |
 | 2a | README with setup and run instructions | Root `README.md` (still the template's) | Planned (step 7) |
 | 2b | Full commit history, no squash | Small commits on `main`, never squashed | Done (ongoing) |
-| 3 | `DECISIONS.md`: 5–7 decisions; options, choice, trade-off, what the AI suggested and whether taken | Decisions table in `build-plan.md` is the raw material | Planned (step 7) |
+| 3 | `DECISIONS.md`: 5–7 decisions; options, choice, trade-off, what the AI suggested and whether taken | Running log with options, choice, trade-off and AI suggestion: `docs/DECISIONS-log.md` (6 so far) | Partial (pick 5–7 at step 7) |
 | 4 | `VALIDATION.md`: checks coded, figures recomputed independently | `tests/consolidation/test_independent_recompute.py`, engine checks | Partial |
-| 4a | ≥ 3 things the AI got wrong, each with the commit that fixed it | Candidates so far: "submission addressed to Plainflow" (brief fix, `1dada1e`); local codes `IN-SC`/`IN-RE` in note cross-checks (`5ee6a0b`); relying on system Python 3.9 (`34347d3`) | Partial (collect as we go) |
+| 4a | ≥ 3 things the AI got wrong, each with the commit that fixed it | `docs/AI-mistakes.md`: 5 so far, each with the commit that introduced and fixed it | Done (≥ 3); keep adding |
 | 5 | AI transcripts, full and unedited | `/transcripts` (to create) | Planned (submission) |
 | 6 | One-page reflection: 3 months vs 12 hours; breaks at scale; what they underestimate | `docs/reflection.md` (to write) | Planned (step 7) |
 
