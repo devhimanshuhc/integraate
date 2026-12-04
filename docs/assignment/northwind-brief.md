@@ -130,13 +130,13 @@ Amounts are in each entity's functional currency and use each entity's **own** a
 | JE-003 | US | Amortise prepaid insurance, 18,000 | Post |
 | JE-004 | US | Inventory write-down, 64,500 | Post |
 | JE-005 | US | Accrue Q4 bank-loan interest, 31,250 | Post. No US monthly data exists to test for double counting |
-| **JE-006** | US | Revenue adjustment, **unbalanced by 1,200**, injected memo | **Reject** |
+| **JE-006** | US | Revenue adjustment, **unbalanced by 1,200**, injected memo | **Reject** (`journal.unbalanced`). The memo alone also triggers `text.addressed_to_automation`, so if the imbalance were fixed it would still be **held**, never posted |
 | JE-007 | UK | Utilities accrual, 6,800 (7500 / 2109) | Post |
 | JE-008 | UK | Depreciation top-up, 22,000, credits `0031` | Post. Code must stay a string |
-| **JE-009** | UK | Reverses a **64,000** accrual, but UK accruals total only **41,500** | Flag or hold: posting leaves accruals with a 22,500 debit balance |
+| **JE-009** | UK | Reverses a **64,000** accrual, but UK accruals total only **41,500** | Hold (`journal.flips_balance_sign`). Replayed in file order after JE-007 (+6,800), accruals would end at a 15,700 debit |
 | JE-010 | UK | Rent prepaid for Jan 2025, Dr 1103 / Cr **7100** 26,000 | Post via `map_uk.csv`. Local 7100 = **Rent** (group 6200), not group 7100 Finance costs |
 | JE-011 | UK | Bad-debt write-off, Dr 7500 / Cr **1100** 9,400 | Post via `map_uk.csv`. Local 1100 = **Debtors** (group 1200), not group 1100 Cash |
-| JE-012 | IN | Power and fuel accrual, 1,850,000 | Post |
+| **JE-012** | IN | "Accrue **December** power and fuel", 1,850,000 | Hold (`journal.period_already_booked`: December other expenses are already in `in_pl_monthly.csv`). Probably a legitimate accrual, but no general rule can tell it apart from JE-020; release is a human override |
 | JE-013 | IN | Half-year gratuity provision, 2,400,000 | Post |
 | JE-014 | US | FY2024 external audit fee, 48,000 (r.mehta) | Post |
 | JE-015 | IN | Reclassify freight to direct costs, 1,100,000 | Post (moves cost between lines; profit unchanged) |
@@ -146,13 +146,13 @@ Amounts are in each entity's functional currency and use each entity's **own** a
 | **JE-019** | US | Same audit fee as JE-014, 48,000, different preparer (j.cole) and wording | Hold as a likely duplicate |
 | **JE-020** | IN | "December depreciation" 2,250,000 | Hold: December depreciation (3,240,000) is already in `in_pl_monthly.csv` |
 
-If you follow this table the counts come out as **13 posted / 2 rejected / 5 held**. Those counts depend on the decisions above, so `DECISIONS.md` must state the rule behind each one.
+With the general rules in `build-plan.md` the counts are **12 posted / 2 rejected / 6 held** before any override. Overrides in `review/overrides.json` (reviewer, reason, date) can change them and are logged as `assumed`.
 
 ### Mappings and formats
 
 | Where | Problem |
 |---|---|
-| `map_uk.csv` row 12 | UK `2310 Deferred income` maps to **4100 Revenue**. It should map to 2300, a liability. Taking it as given would inflate revenue by 180,000 and UK profit from 1,044,292.28 to 1,224,292.28 |
+| `map_uk.csv` row 12 | UK `2310 Deferred income` maps to **4100 Revenue**. It should map to 2300, a liability; taken as given it inflates revenue by 180,000 and UK profit from 1,044,292.28 to 1,224,292.28. The engine flags it (`mapping.name_matches_other_group_account`) and uses the file as given; the correction is a human override with reviewer, reason and date |
 | UK local vs group codes | The UK uses the same numbers for different things. Local **1100** is Debtors (group 1100 is Cash), local **1200** is Barclays bank (group 1200 is Trade receivables), and local **7100** is Rent (group 7100 is Finance costs). Always resolve UK codes through `map_uk.csv` |
 | Three TB formats | US: separate debit/credit columns in group codes. UK: one signed balance (debit +, credit −), cost centres and transaction currency. India: amount plus a Dr/Cr flag |
 | `tb_uk.csv` | Account 7000 is split across two cost-centre rows (812,500 each) and must be summed. Codes `0030` and `0031` have leading zeros, so never parse codes as numbers |
@@ -194,7 +194,7 @@ How to split `intercompany_difference` into causes (in transit, retranslation, b
 | Where | Problem |
 |---|---|
 | `fx_rates.csv` | **No GBP/SGD closing rate**, only opening (1.6830) and average (1.7120). Policy 3 needs the closing rate for the UK's DBS account (SGD 40,000). There is no USD/SGD either, so no cross rate. `sgd_bank_gbp` should be `null` **with a reason**. The booked 23,010 GBP implies 1.7384, which matches no given rate. Using it, or the average, would be an invented value |
-| Knock-on | `total_assets` (and UK cash) include that SGD balance. Either report them with the SGD line at its booked value and say so in `issues.json` ("assumed"), or null them. Pick one and record it in `DECISIONS.md` |
+| Knock-on | Decided: the SGD line stays at its booked 23,010 GBP and no closing-rate difference goes to 7300, because its size and sign are unknown. One `assumed` issue lists the affected figures: `sgd_bank_gbp` (reported as null), `total_assets`, `group_profit`, `profit_owners`, `total_equity`. NCI and the translation reserve are not affected (the UK is 100% owned and reports in GBP) |
 | `fx_rates.csv` | No direct GBP/INR. Per policy 2, multiply GBP/USD × USD/INR of the **same rate type**: closing **107.28186**, H2 average **107.7918**, spot 105.446655, opening 105.92633, average 106.94304 |
 | Rates to use | US P&L: FY average 1.2780. India P&L: **H2 average** (not FY average). Balance sheets: closing. Goodwill: INR, retranslated at closing (147.6m ÷ 107.28186 ≈ 1,375,815.07 GBP before rounding) |
 
@@ -241,12 +241,14 @@ How to split `intercompany_difference` into causes (in transit, retranslation, b
 
 Alternatives:
 
-- Whether NCI shares in the translation reserve on India (policy 4 is silent).
+- ~~Whether NCI shares in the translation reserve on India~~ Decided: NCI takes 20% of India's translation difference.
 - Whether duplicate or double-count candidates (JE-018 / JE-019 / JE-020) should be held or rejected. Policy 6 only covers "valid for FY2024".
 
 (The earlier candidate, "does opening equity already reflect the UK investment elimination?", is answered by the data: it reconciles exactly. See *Opening equity*.)
 
 ## Plan
+
+Superseded by the agreed design in `build-plan.md`; kept here as the first-read outline.
 
 1. Email the clarifying questions, quoting bundle ID **NWG-D0BC**.
 2. Leave the data pack exactly as delivered. Add `/output` and `/transcripts` at the repo root.

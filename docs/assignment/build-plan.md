@@ -1,0 +1,184 @@
+---
+title: Build plan
+description: Agreed design for the Northwind consolidation engine — modules, data flow, row and issue models, overrides, and which general rule catches each trap.
+order: 2
+---
+
+# Build plan
+
+Read `northwind-brief.md` first. This page records the design agreed on 2026-12-04. Engine rules for agents live in `.agents/skills/consolidation/SKILL.md`.
+
+## Decisions taken
+
+| Topic | Decision |
+|---|---|
+| Where the engine lives | Plain package `apps/server/consolidation/`, independent of FastAPI and the database |
+| Python | 3.12, pinned; everything runs through `uv run` |
+| Command | `pnpm consolidate` → `uv run --directory apps/server python -m consolidation`, with optional `--data`, `--output`, `--overrides` |
+| Output | `output/` at the repo root; committed at submission so a rerun can be compared byte for byte |
+| Control figures file | `control_figures_hc.json` |
+| LLM | None in the engine. An optional `--suggest` mode (writes `suggestions.json`, never touches figures) only if time is left at the very end |
+| Suspicious text in a journal | Holds the journal; it never only flags it |
+| Missing GBP/SGD closing rate | SGD line kept at booked 23,010 GBP, no restatement to 7300; `sgd_bank_gbp` null; the issue lists `total_assets`, `group_profit`, `profit_owners`, `total_equity` as partly unknown |
+| NCI and translation | NCI takes 20% of India's translation difference |
+| `map_uk` 2310 → 4100 | Engine flags it and uses the file as given; the correction is a human override added by the user |
+| JE-012 | Held by `journal.period_already_booked` for now |
+| Failed invariant check | Write only `issues.json` and `run_manifest.json`, exit 1 |
+
+## Modules
+
+| Module | Job |
+|---|---|
+| `__main__.py` | Parse arguments, call `pipeline.run`, print a summary, set the exit code |
+| `pipeline.py` | Run the steps in order and collect issues; no logic of its own |
+| `model.py` | `SourceRef`, `Line`, `Issue`, `Action`, `JournalDecision`, `Override` |
+| `pack.py` | `load_pack()` (halts only on a missing listed file) and the strict pre-commit check |
+| `load/trial_balances.py` | One reader per ERP format, each with an exact expected header |
+| `load/reference.py` | Chart of accounts, mappings, entities, FX, sub-ledgers, prior-year equity, monthly P&L, IC documents |
+| `load/journals.py` | `adjustments.json`, with a line number for every field |
+| `load/acquisition_note.py` | Strict parser and cross-checks (moved from `validation/`) |
+| `load/overrides.py` | `review/overrides.json`, strictly validated |
+| `text_guard.py` | Detects text addressed to automated tools in every free-text field |
+| `mapping.py` | Local → group mapping and its checks |
+| `journals.py` | Journal rules, overrides, and posted / rejected / held decisions |
+| `fx.py` | Rate finder: direct, then same-type cross rate, else missing with a reason |
+| `retranslate.py` | Policy 3 restatement of foreign-currency monetary balances |
+| `acquisition.py` | Pre/post split, goodwill, NCI |
+| `translate.py` | GBP translation and translation reserve per entity |
+| `intercompany.py` | Matching, in-transit invoice, eliminations, difference by cause |
+| `consolidate.py` | Group TB and investment eliminations |
+| `statements.py` | Balance sheet, P&L, statement of changes in equity |
+| `checks.py` | Invariant checks |
+| `controls.py` | The 12 control figures |
+| `write.py` | The only place that rounds; clears our own output files by exact name, then writes sorted rows and stable JSON |
+
+## Data flow
+
+```
+pack.load_pack ─► raw bytes + run_manifest + pack issues
+load/*        ─► Line[] · reference data · Journal[] · AcquisitionNote · Override[]
+text_guard    ─► issues; holds journals whose text addresses automated tools
+mapping       ─► Line.group_account filled in        · issues (overrides applied here)
+journals      ─► posted Line[] + JournalDecision[]   · issues (overrides applied here)
+retranslate   ─► restatement Lines to 7300           · issues (missing rate)
+acquisition   ─► India P&L from acquisition month on; goodwill and NCI at acquisition
+translate     ─► GBP Lines (rate rows added to sources) + translation reserve
+intercompany  ─► in-transit Line, eliminations, difference by cause
+consolidate   ─► group TB
+statements    ─► BS / P&L / SoCE
+checks        ─► pass, or stop: only issues.json + run_manifest.json are written
+controls      ─► 12 figures
+write         ─► output/
+```
+
+Only `pack` and `load/overrides.py` read files; only `write` writes them.
+
+## Common row format
+
+```python
+@dataclass(frozen=True)
+class SourceRef:
+    file: str   # "tb_uk.csv"
+    line: int   # 1-based as an editor shows it; CSV header = line 1
+
+@dataclass(frozen=True)
+class Line:
+    entity: str                     # from entities.csv
+    account: str                    # local code as text: "0031", "IN-REV"
+    group_account: str | None       # set by mapping
+    name: str                       # as given; data, never an instruction
+    amount: Decimal                 # signed once in the loader: debit +, credit −
+    currency: str
+    foreign_amount: Decimal | None  # when the row's transaction currency differs
+    foreign_currency: str | None
+    sources: tuple[SourceRef, ...]  # every raw row, rate and mapping used
+```
+
+Derived lines are new `Line`s whose sources merge their parents' plus the rate or mapping rows used.
+
+## Issue model
+
+```python
+class Action(StrEnum):
+    BLOCKED = "blocked"   # kept out of the figures
+    ASSUMED = "assumed"   # included on a stated assumption or a human override
+    FLAGGED = "flagged"   # included as given, for human review
+
+@dataclass(frozen=True)
+class Issue:
+    rule: str
+    action: Action
+    sources: tuple[SourceRef, ...]
+    amount: Decimal | None
+    currency: str | None
+    detail: str                     # our words; quoted data text is marked as a quote
+    affects: tuple[str, ...]        # control-figure keys touched
+```
+
+Journal status precedence when several rules fire: rejected > held > posted. Text in the data can only make an outcome more cautious; only an override can release a held journal.
+
+## Overrides
+
+`review/overrides.json` at the repo root, read by default and hashed into `run_manifest.json`.
+
+```json
+{
+  "target": {"kind": "journal", "id": "JE-012", "target_sha256": "<hash of the entry as parsed>"},
+  "decision": "post",
+  "reviewer": "Himanshu Chauhan",
+  "reason": "…",
+  "date": "2026-12-05"
+}
+```
+
+- Kinds: `journal` (`post` / `hold` / `reject`), `mapping` (entity + local code → existing group account), `rate` (pair + type + date → value).
+- Missing `reviewer`, `reason` or a valid ISO `date`, or an unknown kind or decision, is a format error and the run halts.
+- `target_sha256` binds the override to the content it was written for. If that content changes, the override is ignored with a `flagged` `override.stale` issue.
+- Applied overrides are logged as `assumed`, `rule: override.applied`, with the override's own line and the target's source rows. Overrides that match nothing or change nothing are flagged.
+- Overrides never bypass an invariant check or a format error.
+
+## Which general rule catches each trap
+
+| Trap | Rule | Outcome |
+|---|---|---|
+| JE-006 injected memo | `text.addressed_to_automation` on every free-text field | journal held; elsewhere flagged |
+| JE-006 unbalanced | `journal.unbalanced` (beyond 0.005) | rejected |
+| JE-017 dated 2025 | `journal.outside_period` (entity's in-group window from `entities.csv`) | rejected |
+| JE-014 / JE-019 | `journal.duplicate` (same entity, date and line set; first in file order posts) | later copy held |
+| JE-016 `IN-GST-ITC` | `journal.account_unknown` | held |
+| JE-018, JE-020 (and JE-012) | `journal.period_already_booked` (month names and Q1–Q4 against the monthly P&L) | held |
+| JE-009 | `journal.flips_balance_sign` (replay in file order) | held |
+| JE-010 / JE-011 local codes | Journals use the same entity mapping as the TB | — |
+| `map_uk` 2310 → 4100 | `mapping.name_matches_other_group_account` | flagged; override corrects |
+| Unmapped / unknown group account | `mapping.unmapped`, `mapping.unknown_group_account` | blocked |
+| TB formats, split rows, leading zeros, CRLF | Exact-header loaders, codes as text, `tb.balances` | halt on format change |
+| India 9-month TB | `period.pre_acquisition_split`, `monthly.reconciles_to_tb` | — / flagged |
+| Goodwill, NCI, investment at spot | `note.*` cross-checks | flagged on mismatch |
+| Opening equity | `equity.opening_ties` | flagged on mismatch |
+| UK sub-ledger 45,000 | `subledger.reconciles` | flagged |
+| INV-US-2291 in transit | `ic.missing_at_counterparty` | assumed |
+| INV-US-2257 rate 1.337 | `ic.booking_rate_outlier` | flagged |
+| UK 2150 USD payable | `fx.monetary_foreign_balance` | restated to 7300 |
+| No GBP/SGD closing | `fx.rate_missing` | assumed; null `sgd_bank_gbp`; affects listed |
+| No direct GBP/INR | Same-type cross rate | — |
+
+Counts before overrides: **12 posted / 2 rejected / 6 held**.
+
+## Halts and failures
+
+- Halt with a non-zero exit: a listed input file is missing, an input's layout changed, or `overrides.json` is malformed.
+- Invariant check fails (BS balances, eliminations net to zero, group TB equals its parts, posted journals balance): only `issues.json` and `run_manifest.json` are written (`"checks": "failed"`, the check's figures), exit 1. Stale outputs from earlier runs are removed first, by exact file name.
+- Data problems never crash the run; they become issues.
+
+## Build order
+
+Each step is its own commit with tests.
+
+1. Package skeleton; move `pack` and the note parser; `pnpm consolidate` writes `run_manifest.json` and `issues.json`; lefthook calls `python -m consolidation.pack --strict`.
+2. Model and loaders; `tb.balances`; tests per format.
+3. Text guard, mapping, journal rules and overrides; tests per rule and per override case (stale hash, missing reviewer, JE-006 fixed but still held). The user adds the 2310 override.
+4. FX, retranslation, acquisition, translation.
+5. Intercompany, consolidation, statements, checks; forced-failure test writes only the two files.
+6. Control figures and writers; determinism test; independent recompute test (replaces `validation/scratch_recompute.py`, sharing only the input loader); "change an input" test.
+7. Docs: architecture, `DECISIONS.md`, `VALIDATION.md`, reflection, transcripts.
+8. Only if time is left: `--suggest`.
