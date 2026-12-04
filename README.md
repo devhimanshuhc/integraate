@@ -1,173 +1,83 @@
-# Integraate AI Agents
+# Northwind Group consolidation
 
-Assignment for the **AI Agentic Engineer** role at **Integraate Innovations** (Dehradun).
+Take-home for the **AI Agentic Engineer** role at **Integraate Innovations**, bundle **NWG-D0BC**.
 
-A **Next.js** frontend talking to a **Python FastAPI** backend, backed by **PostgreSQL** (with the pgvector extension enabled).
-
-## What the role asks for, and where it lives
-
-| JD requirement | In this repo |
-|---|---|
-| Python APIs and backend services | `apps/server` — FastAPI, async, typed with Pydantic + mypy |
-| Databases (PostgreSQL) | Postgres 17 via Docker, async SQLAlchemy 2 + Alembic migrations |
-| Docker and CI/CD | `docker-compose.yml`, per-app `Dockerfile`s, `.github/workflows/ci.yml` |
-| Testing and evaluation | `pytest` (server), `vitest` (web), run together with `pnpm test` |
-
-## Stack
-
-| Layer | Technology |
-|---|---|
-| Frontend | Next.js 16 (App Router), React 19, TanStack Query, Tailwind CSS 4, shadcn-based `@repo/ui` |
-| Backend | FastAPI, Pydantic v2, SQLAlchemy 2 (async, asyncpg), Alembic, uv |
-| Database | PostgreSQL 17 + pgvector (Docker) |
-| Tooling | pnpm workspaces, Turborepo, Biome (TS), Ruff + mypy (Python), lefthook, gitleaks |
-
-## Repository layout
-
-```
-.
-├── apps/
-│   ├── server/                # FastAPI backend (Python, uv)
-│   │   ├── app/
-│   │   │   ├── main.py        # App, CORS, lifespan, /api router
-│   │   │   ├── routers/       # HTTP layer — one file per feature
-│   │   │   ├── services/      # Business logic
-│   │   │   ├── schemas/       # Pydantic request/response models
-│   │   │   ├── models/        # SQLAlchemy ORM models
-│   │   │   └── db/            # Engine, session dependency, Base
-│   │   ├── alembic/           # Migrations
-│   │   ├── tests/             # pytest
-│   │   └── config.py          # Settings from env
-│   └── web/                   # Next.js frontend
-│       └── src/
-│           ├── app/           # Routes: (main) app pages, (docs) guide
-│           ├── components/    # Feature components
-│           ├── queries/       # TanStack Query hooks
-│           ├── services/      # API calls via ApiClient
-│           └── lib/api-client.ts
-├── packages/
-│   ├── shared/                # @repo/shared — TS utils and types
-│   ├── ui/                    # @repo/ui — component library
-│   └── typescript-config/
-├── docs/                      # Markdown rendered at /docs in the web app
-└── docker-compose.yml         # Postgres + pgvector (and optional app containers)
-```
-
-Request flow: **Component → TanStack Query hook → Service → `ApiClient` → FastAPI router → service → database**.
+A deterministic Python engine that consolidates the fictional Northwind Group (US parent in USD, UK subsidiary in GBP, 80% Indian subsidiary in INR acquired on 1 July 2024) into FY2024 group statements in GBP. One command reads the data pack as delivered, reports every problem it finds, and writes the statements, the consolidated trial balance, the eliminations and the control figures to `output/`, each figure traceable to its source rows. No LLM produces or touches a figure.
 
 ## Prerequisites
 
-- Node.js 22+ and pnpm 11 (`corepack enable`)
 - [uv](https://docs.astral.sh/uv/) (installs Python 3.12 for you)
-- Docker Desktop
-- [Entire CLI](https://entire.com) (`brew install --cask entireio/tap/entire`)
+- Node.js 22+ and pnpm 11 (`corepack enable`), used only as the command runner and for the pre-commit hook
 
-## Getting started
+## Set up
 
 ```bash
-# 1. Install JS + Python dependencies and build shared packages
-pnpm bootstrap
-
-# 2. Environment files
-cp apps/server/.env.example apps/server/.env
-cp apps/web/.env.example apps/web/.env.local
-
-# 3. Start Postgres (pgvector) and run migrations
-pnpm db:up
-pnpm db:migrate
-
-# 4. Run web + server
-pnpm dev
+pnpm bootstrap      # pnpm install + uv sync
 ```
 
-| Service | URL |
-|---|---|
-| Web app | http://localhost:3000 |
-| API | http://localhost:8000 |
-| API docs (Swagger) | http://localhost:8000/docs |
-| Health check | http://localhost:8000/api/health |
-| Postgres | `postgresql://integraate:integraate@localhost:5432/integraate` |
-
-The dashboard at http://localhost:3000 calls `/api/health` and shows whether the API, database and pgvector are up.
-
-### Run everything in Docker
+## Run
 
 ```bash
-docker compose --profile app up --build
+pnpm consolidate
 ```
 
-This builds the `server` and `web` images and runs them alongside Postgres. The server container applies migrations on start.
+This runs `uv run --directory apps/server python -m consolidation` and writes to `output/`:
 
-## Environment variables
-
-**`apps/server/.env`**
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `APP_NAME` | `Integraate AI Agents API` | Title shown in Swagger |
-| `DEBUG` | `false` | FastAPI debug mode |
-| `LOG_LEVEL` | `INFO` | Logger level |
-| `DATABASE_URL` | `postgresql+asyncpg://integraate:integraate@localhost:5432/integraate` | Async SQLAlchemy URL |
-| `CORS_ORIGINS` | `["http://localhost:3000"]` | Allowed browser origins (JSON list) |
-
-**`apps/web/.env.local`**
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` | Public URL of the web app |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | FastAPI base URL |
-
-**Docker Compose** reads `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `POSTGRES_PORT` from your shell or a root `.env`. Each defaults to `integraate` (port `5432`).
-
-## Commands
-
-Run from the repo root.
-
-| Command | What it does |
+| File | Contents |
 |---|---|
-| `pnpm bootstrap` | `pnpm install`, build shared packages, `uv sync` for the server |
-| `pnpm dev` | Start web (:3000) and server (:8000) with hot reload |
-| `pnpm db:up` / `pnpm db:down` | Start or stop the Postgres container |
-| `pnpm db:migrate` | Apply Alembic migrations |
-| `pnpm --filter server db:revision "<message>"` | Autogenerate a migration from model changes |
-| `pnpm test` | Vitest (web) + pytest (server) |
-| `pnpm typecheck` | `tsc` for TS packages, `mypy` for the server |
-| `pnpm lint` | Biome check (TS/JSON/CSS) |
-| `pnpm ready` | Biome fix + typecheck + Ruff fix/format. Run this before every commit |
-| `pnpm build` | Production build |
+| `consolidated_tb.csv` | Group trial balance in GBP; each balance with its source rows and the elimination entries posted to it |
+| `balance_sheet.json`, `profit_and_loss.json`, `changes_in_equity.json` | Group statements in GBP, with non-controlling interest and the translation reserve |
+| `eliminations.csv` | Every consolidation entry, with the source rows it eliminates |
+| `issues.json` | Every problem found: file, line, amount, and what the engine did (blocked, assumed, flagged) |
+| `control_figures_hc.json` | The 12 control figures from the PDF appendix |
+| `run_manifest.json` | Input hashes, overrides used, journal decisions, check results |
 
-## Adding a backend feature
+Exit codes: `0` written; `1` an invariant check failed (only `issues.json` and `run_manifest.json` are written); `2` halted on a missing input or a changed file layout, with the file and line.
 
-1. Schema: `apps/server/app/schemas/<feature>.py` (Pydantic request/response).
-2. Model (if it persists data): `apps/server/app/models/<feature>.py`, export it from `app/models/__init__.py`, then `pnpm --filter server db:revision "<message>"` and `pnpm db:migrate`.
-3. Service: `apps/server/app/services/<feature>_service.py`, where the logic goes.
-4. Router: `apps/server/app/routers/<feature>.py`, registered on `api_router` in `app/routers/__init__.py`.
-5. Test: `apps/server/tests/test_<feature>.py`.
-6. Frontend: type in `src/types`, service in `src/services`, query hook in `src/queries`, then the component.
+Options: `--data <dir>` to run on another copy of the data, `--output <dir>`, `--overrides <file>` (default `review/overrides.json`), or `--no-overrides` to run on the data exactly as given, for example `pnpm consolidate --no-overrides`.
 
-Python dependencies: `cd apps/server && uv add <package>` (never pip).
+Two runs on the same inputs give byte-identical files.
 
-## Agent session capture (Entire)
+## Human decisions
 
-[Entire](https://entire.com) records every Claude Code session as a checkpoint linked to the commit it produced (`Entire-Checkpoint` trailer). Checkpoints are stored as `refs/entire/checkpoints/*` and pushed with `git push`, so the reasoning behind each commit travels with the code. Settings live in `.entire/settings.json` and the Claude Code hooks in `.claude/settings.json`.
+The engine never corrects data. A reviewer records a decision in `review/overrides.json` with their name, a reason and a date, bound by a hash to the content they saw; if that content changes, the override is ignored and flagged. To get the target block for an override:
 
 ```bash
-entire enable --agent claude-code   # once per clone
-entire status                       # active sessions
+uv run --directory apps/server python -m consolidation.load.overrides journal JE-012
+uv run --directory apps/server python -m consolidation.load.overrides mapping UK 2310
+uv run --directory apps/server python -m consolidation.load.overrides rate GBP SGD closing 2024-12-31
+```
+
+## Check
+
+```bash
+pnpm test           # pytest, including independent recomputes of the key figures
+pnpm lint           # ruff, check only
+pnpm typecheck      # mypy
+pnpm ready          # ruff fix + format, then mypy
+```
+
+The pre-commit hook (lefthook) runs gitleaks, a byte-for-byte check that the data pack is as delivered, ruff, mypy and the tests. CI runs the same and then the consolidation.
+
+## Layout
+
+```
+apps/server/consolidation/   the engine: loaders, rules, FX, acquisition, eliminations, statements, checks, writers
+apps/server/tests/           pytest suite
+docs/Northwind_TakeHome_v2/  the data pack and brief as delivered (never edited)
+docs/architecture.md         architecture document
+docs/DECISIONS-log.md        design decisions (DECISIONS.md is drawn from it)
+docs/AI-mistakes.md          what the AI got wrong and the commits that fixed it (feeds VALIDATION.md)
+docs/assignment/             working notes: brief, build plan, requirements tracker
+review/overrides.json        human decisions applied to the run
+output/                      generated; committed at submission
+```
+
+## AI session capture
+
+Every Claude Code session is recorded by [Entire](https://entire.com) as a checkpoint linked to the commit it produced (`Entire-Checkpoint` trailer), stored under `refs/entire/checkpoints/*`. Settings are in `.entire/settings.json` and the Claude Code hooks in `.claude/settings.json`. Agent rules are in `CLAUDE.md` and the engine rules in `.agents/skills/consolidation/SKILL.md`.
+
+```bash
 entire checkpoint list              # checkpoints on this branch
 entire checkpoint explain <id>      # prompt, transcript and files behind a checkpoint
 ```
-
-Checkpoints contain agent transcripts, so keep the remote private. If Lefthook reinstalls hooks over Entire's, run `entire enable` again.
-
-## AI agent instructions
-
-Coding-agent rules live in [`AGENTS.md`](AGENTS.md) (mirrored to `CLAUDE.md` and `.cursor/rules/project-rules.mdc`), with focused skills under `.agents/skills/`:
-
-| Skill | Use for |
-|---|---|
-| `backend` | FastAPI routers, services, schemas, models, migrations |
-| `frontend` | Next.js components, hooks, services, queries |
-| `react-query` | Data-fetching and mutation hooks |
-| `forms` | react-hook-form + Zod forms |
-| `frontend-testing` | Vitest tests and coverage |

@@ -1,33 +1,22 @@
 ## Skills
 
-This project has the following agent skills. **Read and follow the relevant skill before starting any task in that area.**
+This project has the following agent skill. **Read and follow it before starting any task in that area.**
 
 | Skill | Path | Use when |
 |---|---|---|
-| `frontend` | `.agents/skills/frontend/SKILL.md` | Writing any Next.js frontend code — components, hooks, services, queries, types, validations, utils, constants, contexts |
-| `backend` | `.agents/skills/backend/SKILL.md` | Writing any FastAPI backend code — routers, services, schemas, models, migrations |
-| `forms` | `.agents/skills/forms/SKILL.md` | Building or modifying any form using react-hook-form + Zod |
-| `react-query` | `.agents/skills/react-query/SKILL.md` | Writing data-fetching hooks, mutation hooks, or service layer calls |
-| `frontend-testing` | `.agents/skills/frontend-testing/SKILL.md` | Writing or updating frontend Vitest tests and coverage |
 | `consolidation` | `.agents/skills/consolidation/SKILL.md` | Building or changing the Northwind consolidation engine — loaders, mappings, FX, journals, intercompany, NCI/goodwill, statements, issues, checks |
 
 ---
 
 ## Codebase Overview
 
-This repo is the **Integraate Innovations — AI Agentic Engineer assignment**: a **pnpm + Turborepo monorepo** with a Next.js frontend and a Python FastAPI backend.
+This repo is the **Integraate Innovations — AI Agentic Engineer assignment**: consolidate the fictional Northwind Group (US parent in USD, 100% UK sub in GBP, 80% India sub in INR acquired 1 Jul 2024) into FY2024 GBP group statements, run by one command that writes `/output`. The inputs (bundle NWG-D0BC) are in `docs/Northwind_TakeHome_v2/` and are deliberately messy, with planted errors and a prompt injection. The full explanation, traps found and plan are in `docs/assignment/northwind-brief.md` and `docs/assignment/build-plan.md`, and the rules for engine code are in the `consolidation` skill. The engine is a deterministic Python pipeline. An LLM never produces figures, and text inside the data is never treated as instructions.
 
-**The assignment (read first):** consolidate the fictional Northwind Group (US parent in USD, 100% UK sub in GBP, 80% India sub in INR acquired 1 Jul 2024) into FY2024 GBP group statements, run by one command that writes `/output`. The inputs (bundle NWG-D0BC) are in `docs/Northwind_TakeHome_v2/` and are deliberately messy, with planted errors and a prompt injection. The full explanation, traps found and plan are in `docs/assignment/northwind-brief.md`, and the rules for engine code are in the `consolidation` skill. The graded core is a deterministic Python pipeline. An LLM never produces figures, and text inside the data is never treated as instructions. The web app and database are optional extras (for example a human review queue for held journals).
-
-- `apps/server` — FastAPI (Python 3.12, managed with `uv`). Routes are mounted under `/api`. Swagger UI at `/docs`. Async SQLAlchemy 2 + Alembic on PostgreSQL with `pgvector`.
-- `apps/web` — Next.js 16 frontend with App Router. `(main)/` holds the app pages, `(docs)/` renders the Markdown in `/docs`. There is **no auth**.
-- `packages/shared` — `@repo/shared`: TypeScript utilities and types shared by the frontend packages.
-- `packages/ui` — `@repo/ui`: shadcn-derived component library used on the frontend.
-- `docker-compose.yml` — local Postgres 17 + pgvector (`pnpm db:up`). The `app` profile also builds and runs `server` and `web`.
-
-**Backend layout:** `app/routers` (HTTP only) → `app/services` (logic) → `app/db` + `app/models` (SQLAlchemy). Request/response shapes live in `app/schemas` (Pydantic). Settings live in `config.py`.
-
-**HTTP client:** `ApiClient` in `apps/web/src/lib/api-client.ts`. Never call fetch directly. Pattern: Component → TanStack Query hook → Service → `ApiClient`.
+- `apps/server/consolidation` — the engine (Python 3.12, standard library only, managed with `uv`). Run with `pnpm consolidate`.
+- `apps/server/tests` — pytest suite.
+- `review/overrides.json` — human decisions, bound to the content they were written for.
+- `docs/` — architecture, decisions log, AI-mistakes log and the assignment working notes.
+- The root `package.json` is a thin runner over `uv`; there is no frontend, API server or database.
 
 ---
 
@@ -162,11 +151,7 @@ A function should do one thing. If you need to scroll to understand a function, 
 
 ### DRY — Don't Repeat Yourself
 
-Before writing a piece of logic, check if it already exists:
-
-- In `@repo/shared` for utilities usable across apps
-- In the current module's service or a sibling utility file
-- In `@repo/ui` for UI patterns
+Before writing a piece of logic, check if it already exists in the engine's modules (for example `fx.py` for rates, `figures.py` for control-figure keys, `write_format.py` for rounding).
 
 If you find yourself writing the same logic twice, extract it. The second time you write something is always the right time to abstract it.
 
@@ -179,115 +164,19 @@ Write code as if the next person reading it has never seen this codebase. That m
 - Keep the happy path obvious — handle errors and edge cases first (early return), then the main logic
 - Group related code together; don't interleave unrelated logic
 
-### Component splitting (frontend)
-
-A React component that does data fetching, business logic, layout, and rendering is too large. Split by concern:
-
-- **Page component** — composes sections, may call hooks
-- **Section component** — a logical region of the page (e.g. `ProfileHeader`, `SessionsList`)
-- **UI component** — purely presentational, accepts props, no hooks or side effects
-
-When a component file exceeds ~100 lines, ask whether it can be split into a parent + smaller focused children.
-
-### Presentational component coverage (frontend)
-
-- Name purely presentational React components `*.view.tsx`.
-- A `*.view.tsx` component accepts props and renders them. It must not use hooks, query or mutation hooks, router state, auth clients, toasts, or event-driven workflow logic.
-- Keep behavioral components as ordinary `.tsx` files; move their data and business logic into hooks or utils when practical.
-- Frontend coverage excludes `src/components/**/*.view.tsx`. Do not add broad component exclusions or change the coverage include list to increase the metric.
-
 ---
 
 ## 7. Package Management
 
-Always use `pnpm` for installing packages. Never use `npm` or `yarn`.
+The engine is Python. Manage its dependencies with `uv` from `apps/server`, never `pip`:
 
 ```bash
-pnpm add <package>              # add to current workspace app
-pnpm add <package> -w           # add to monorepo root
-pnpm add <package> --filter @repo/ui  # add to a specific workspace package
-pnpm add -D <package>           # dev dependency
-```
-
-The backend is Python. Manage its dependencies with `uv` from `apps/server`, never `pip`:
-
-```bash
-uv add <package>                # runtime dependency
+uv add <package>                # runtime dependency (the engine has none today)
 uv add --dev <package>          # dev dependency (tests, linters)
 ```
 
----
+The root `package.json` holds only the command runner and the pre-commit hook. Use `pnpm`, never `npm` or `yarn`:
 
-## 8. FastAPI Backend — Rules
-
-- **Routers stay thin.** A router parses the request, calls a service, and returns a schema. Business logic, LLM calls, and agent orchestration belong in `app/services/`.
-- **Register every router** in `app/routers/__init__.py` on `api_router` so it is served under `/api`.
-- **Always declare `response_model`** with a Pydantic schema from `app/schemas/`. Never return ORM objects or raw dicts from routes.
-- **Async all the way.** Use `async def` routes, `AsyncSession` from `Depends(get_db_session)`, and async LLM/HTTP clients. Never block the event loop with sync I/O.
-- **Settings come from `config.py`** (`pydantic-settings`). Add new env vars there and to `apps/server/.env.example`. Never read `os.environ` directly or hardcode API keys.
-- **Raise `HTTPException`** with a clear `detail` for client errors. The frontend `ApiClient` surfaces `detail` as the error message.
-- **Type everything.** `mypy` runs in `pnpm typecheck`, and `ruff` runs in `pnpm ready`.
-- **Test with pytest.** Use the `client` fixture from `tests/conftest.py` and override dependencies (`app.dependency_overrides`) instead of hitting real LLMs or the database in unit tests.
-
----
-
-## 9. Database & Migrations — Rules
-
-- **PostgreSQL + pgvector** runs locally via `pnpm db:up` (Docker). The connection string is `DATABASE_URL` in `apps/server/.env`.
-- **ORM models** extend `Base` from `app/db/base.py` and live in `app/models/`. Import new models in `alembic/env.py` (via `app.models`) so autogenerate sees them.
-- **Every schema change needs a migration.** Generate one with `pnpm --filter server db:revision "<message>"`, review it, then apply with `pnpm db:migrate`. Never edit an applied migration; add a new one.
-- **Embeddings** use `pgvector.sqlalchemy.Vector(<dim>)` columns. Keep the dimension in one constant that matches the embedding model.
-
----
-
-## 10. UI/UX Standards
-
-### Think UX before writing UI
-
-Before writing any UI code, ask: what is the user trying to do, and what is the fastest path to that goal? Every extra click, label, or visual element has a cost. Default to less.
-
-### Style principles
-
-- **Minimal** — show only what is needed on screen at any moment. Avoid information overload.
-- **Clean** — consistent spacing, clear visual hierarchy, no decorative elements that don't carry meaning.
-- **Modern** — use Tailwind utilities; avoid legacy patterns like inline styles or external CSS. Prefer subtle interactions over heavy animations.
-- **Readable** — typography should be comfortable. Use `text-muted-foreground` for secondary text; reserve full contrast for primary content.
-
-### Always handle all states
-
-Every async UI must handle loading, empty, and error states explicitly. A component that renders nothing while loading, or silently fails, is incomplete.
-
-- Use `Skeleton` for content that is loading in place
-- Use `LoadingScreen` for full-page loads
-- Use `AlertMessage` for inline errors or warnings
-- Use the `Empty` component (from `@repo/ui/components/empty`) for empty list/data states
-
-### Use existing components before building new ones
-
-Check `@repo/ui/general/` before writing a new component. Available general components:
-
-| Component | Use for |
-|---|---|
-| `CustomTable` | Any data table — wraps TanStack Table with sorting, pagination, loading, and empty states built in |
-| `CustomAlertDialog` | Confirm/cancel dialogs — destructive actions, sign-out prompts, delete confirmations |
-| `LoadingButton` | Any button that triggers an async action — shows spinner, disables automatically |
-| `LoadingScreen` | Full-page loading state |
-| `UserAvatar` | Displaying a user's avatar with initials fallback |
-| `AvatarGroup` | Displaying multiple user avatars stacked |
-| `PageContainer` | Wrapping page content with consistent max-width and padding |
-| `PaginationControls` | Pagination UI for tables (used internally by `CustomTable`) |
-| `AlertMessage` | Inline error, warning, info, or success messages |
-| `ColorBadge` | Status/role badges with semantic color mapping |
-| `AccessDenied` | 403 / permission denied empty state |
-| `RequiredStar` | `*` indicator for required form fields |
-
-Import from `@repo/ui/general/<ComponentName>`.
-
-### Forms
-
-- Use `react-hook-form` + Zod for all forms. Never manage form state manually.
-- Use `Controller` from `react-hook-form` with `Field`, `FieldLabel`, `FieldDescription`, and `FieldError` from `@repo/ui/components/field`. Do **not** use the old `Form`/`FormField`/`FormItem`/`FormControl`/`FormLabel`/`FormMessage` components — `@repo/ui/components/form` no longer exists.
-- Show field-level validation errors inline using `<FieldError errors={[fieldState.error]} />` — never in a toast.
-- Always add `data-invalid={fieldState.invalid}` to `<Field>` and `aria-invalid={fieldState.invalid}` to the input control.
-- Use `LoadingButton` for submit buttons — never disable the button manually or show a separate spinner.
-- Use `RequiredStar` on required field labels.
+```bash
+pnpm add -D <package> -w        # root dev dependency
+```

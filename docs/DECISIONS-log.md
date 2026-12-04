@@ -1,8 +1,8 @@
 ---
-
-## title: Decisions log
+title: Decisions log
 description: Running log of design decisions with options, choice, trade-off and what the AI suggested; source material for DECISIONS.md.
 order: 2
+---
 
 # Decisions log
 
