@@ -23,8 +23,11 @@ MONTH_NAMES = (
     "december",
 )
 # Capitalised only, so the word "may" in a sentence is not read as the month May.
-MONTH_WORD = re.compile(rf"\b({'|'.join(name.title() for name in MONTH_NAMES)})\b")
-QUARTER_WORD = re.compile(r"\bQ([1-4])\b")
+# An optional four-digit year right after the month or quarter ("January 2025").
+MONTH_WORD = re.compile(
+    rf"\b({'|'.join(name.title() for name in MONTH_NAMES)})(?:\s+(\d{{4}}))?\b"
+)
+QUARTER_WORD = re.compile(r"\bQ([1-4])(?:\s+(\d{4}))?\b")
 
 
 def entity_window(entity: Entity) -> tuple[date, date]:
@@ -49,16 +52,19 @@ def quarter_months(quarter: int, first_month: int, on: date) -> set[str]:
 
 
 def months_named(text: str, entity: Entity, on: date) -> set[str]:
-    """Months a description names, read in the reporting year.
+    """Months a description names, in the year it states, else the reporting year.
 
     A quarter is ambiguous between the calendar year and the entity's fiscal year, so
     both readings are returned; a rule that fires on either is the cautious choice.
+    With a stated year, "Q3 2024" is Q3 of calendar 2024 or of the fiscal year that
+    starts in 2024.
     """
     months = {
-        month_key(REPORTING_END.year, MONTH_NAMES.index(word.lower()) + 1)
-        for word in MONTH_WORD.findall(text)
+        month_key(int(year or REPORTING_END.year), MONTH_NAMES.index(word.lower()) + 1)
+        for word, year in MONTH_WORD.findall(text)
     }
-    for quarter in QUARTER_WORD.findall(text):
-        months |= quarter_months(int(quarter), 1, on)
-        months |= quarter_months(int(quarter), entity.fiscal_year_start_month, on)
+    for quarter, year in QUARTER_WORD.findall(text):
+        anchor = date(int(year), 12, 31) if year else on
+        months |= quarter_months(int(quarter), 1, anchor)
+        months |= quarter_months(int(quarter), entity.fiscal_year_start_month, anchor)
     return months

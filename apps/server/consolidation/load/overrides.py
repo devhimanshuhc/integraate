@@ -20,7 +20,13 @@ from consolidation.load.inputs import Inputs, load_inputs
 from consolidation.load.json_lines import key_lines, require_keys
 from consolidation.load.reference import RATE_TYPES
 from consolidation.model import Action, InputFormatError, Issue, SourceRef
-from consolidation.pack import REPO_ROOT, display_path, load_pack, sha256_hex
+from consolidation.pack import (
+    REPO_ROOT,
+    decode_text,
+    display_path,
+    load_pack,
+    sha256_hex,
+)
 
 DEFAULT_OVERRIDES = REPO_ROOT / "review" / "overrides.json"
 TARGET_FIELDS = {
@@ -60,8 +66,11 @@ class Override:
 @dataclass(frozen=True)
 class LoadedOverrides:
     overrides: tuple[Override, ...]
-    file: str
-    sha256: str
+    file: str | None
+    sha256: str | None
+
+
+NO_OVERRIDES = LoadedOverrides((), None, None)
 
 
 def text_field(item: dict[str, Any], field: str, where: str) -> str:
@@ -148,7 +157,7 @@ def load_overrides(path: Path = DEFAULT_OVERRIDES) -> LoadedOverrides:
         raise InputFormatError(f"overrides file {file} not found")
     data = path.read_bytes()
     return LoadedOverrides(
-        parse_overrides(data.decode("utf-8"), file), file, sha256_hex(data)
+        parse_overrides(decode_text(data, file), file), file, sha256_hex(data)
     )
 
 

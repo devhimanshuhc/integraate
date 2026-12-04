@@ -3,7 +3,8 @@
 Order: general rules, then any human override, then a replay in file order that holds a
 journal which would push a balance-sheet account onto the wrong side of its normal
 balance (journal.flips_balance_sign). Overrides cannot post a journal that is
-unbalanced or names an account that cannot be mapped.
+unbalanced, names an account that cannot be mapped, or is dated outside the entity's
+in-group window (policy 6: only journals valid for FY2024 are posted).
 """
 
 from dataclasses import dataclass
@@ -28,6 +29,7 @@ NEVER_POSTABLE = {
     "journal.unbalanced",
     "journal.account_unknown",
     "journal.unknown_entity",
+    "journal.outside_period",
 }
 
 

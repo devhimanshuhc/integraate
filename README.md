@@ -2,17 +2,14 @@
 
 Assignment for the **AI Agentic Engineer** role at **Integraate Innovations** (Dehradun).
 
-A full-stack starter for building AI agents: a **Next.js** frontend talking to a **Python FastAPI** backend, backed by **PostgreSQL + pgvector** for persistence and retrieval (RAG).
+A **Next.js** frontend talking to a **Python FastAPI** backend, backed by **PostgreSQL** (with the pgvector extension enabled).
 
 ## What the role asks for, and where it lives
 
 | JD requirement | In this repo |
 |---|---|
 | Python APIs and backend services | `apps/server` — FastAPI, async, typed with Pydantic + mypy |
-| LLM integrations (OpenAI, Anthropic, open-source) | `apps/server/app/services/` — provider clients wrapped behind services |
-| Agent frameworks (LangChain / CrewAI / AutoGen) | `apps/server/app/services/` — add with `uv add <framework>` |
 | Databases (PostgreSQL) | Postgres 17 via Docker, async SQLAlchemy 2 + Alembic migrations |
-| RAG systems | `pgvector` extension enabled by the first migration |
 | Docker and CI/CD | `docker-compose.yml`, per-app `Dockerfile`s, `.github/workflows/ci.yml` |
 | Testing and evaluation | `pytest` (server), `vitest` (web), run together with `pnpm test` |
 
@@ -34,7 +31,7 @@ A full-stack starter for building AI agents: a **Next.js** frontend talking to a
 │   │   ├── app/
 │   │   │   ├── main.py        # App, CORS, lifespan, /api router
 │   │   │   ├── routers/       # HTTP layer — one file per feature
-│   │   │   ├── services/      # Business logic, LLM + agent orchestration
+│   │   │   ├── services/      # Business logic
 │   │   │   ├── schemas/       # Pydantic request/response models
 │   │   │   ├── models/        # SQLAlchemy ORM models
 │   │   │   └── db/            # Engine, session dependency, Base
@@ -56,7 +53,7 @@ A full-stack starter for building AI agents: a **Next.js** frontend talking to a
 └── docker-compose.yml         # Postgres + pgvector (and optional app containers)
 ```
 
-Request flow: **Component → TanStack Query hook → Service → `ApiClient` → FastAPI router → service → database / LLM**.
+Request flow: **Component → TanStack Query hook → Service → `ApiClient` → FastAPI router → service → database**.
 
 ## Prerequisites
 
@@ -113,8 +110,6 @@ This builds the `server` and `web` images and runs them alongside Postgres. The 
 | `DATABASE_URL` | `postgresql+asyncpg://integraate:integraate@localhost:5432/integraate` | Async SQLAlchemy URL |
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | Allowed browser origins (JSON list) |
 
-Add LLM keys (for example `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`) to `config.py` and `.env.example` when you add those integrations.
-
 **`apps/web/.env.local`**
 
 | Variable | Default | Purpose |
@@ -145,7 +140,7 @@ Run from the repo root.
 
 1. Schema: `apps/server/app/schemas/<feature>.py` (Pydantic request/response).
 2. Model (if it persists data): `apps/server/app/models/<feature>.py`, export it from `app/models/__init__.py`, then `pnpm --filter server db:revision "<message>"` and `pnpm db:migrate`.
-3. Service: `apps/server/app/services/<feature>_service.py`, where the logic and LLM/agent calls go.
+3. Service: `apps/server/app/services/<feature>_service.py`, where the logic goes.
 4. Router: `apps/server/app/routers/<feature>.py`, registered on `api_router` in `app/routers/__init__.py`.
 5. Test: `apps/server/tests/test_<feature>.py`.
 6. Frontend: type in `src/types`, service in `src/services`, query hook in `src/queries`, then the component.

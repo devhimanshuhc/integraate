@@ -73,7 +73,10 @@ def outside_period(journal: Journal, ctx: JournalContext) -> list[RuleHit]:
 
 
 def text_fields(journal: Journal) -> list[tuple[str, str, SourceRef]]:
-    fields = [("description", journal.description, journal.description_source)]
+    fields = [
+        ("description", journal.description, journal.description_source),
+        ("prepared_by", journal.prepared_by, journal.prepared_by_source),
+    ]
     for line in journal.lines:
         if line.memo is not None and line.memo_source is not None:
             fields.append((f"memo on {line.account}", line.memo, line.memo_source))

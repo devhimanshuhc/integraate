@@ -44,6 +44,7 @@ class Journal:
     lines: tuple[JournalLine, ...]
     source: SourceRef
     description_source: SourceRef
+    prepared_by_source: SourceRef
     content_sha256: str
 
     @property
@@ -55,10 +56,16 @@ class Journal:
 
 
 @dataclass(frozen=True)
+class TextValue:
+    text: str
+    source: SourceRef
+
+
+@dataclass(frozen=True)
 class JournalBatch:
-    period: str
-    note: str
-    note_source: SourceRef
+    name: TextValue
+    period: TextValue
+    note: TextValue
     journals: tuple[Journal, ...]
 
 
@@ -67,6 +74,16 @@ def content_sha256(entry: dict[str, Any]) -> str:
         entry, sort_keys=True, separators=(",", ":"), ensure_ascii=False
     )
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def text_at(
+    raw: dict[str, Any], key: str, lines: list[str], start: int, end: int
+) -> TextValue:
+    source = SourceRef(SOURCE, one_line(lines, key, start, end, SOURCE))
+    value = raw[key]
+    if not isinstance(value, str):
+        raise InputFormatError(f"{source} {key}: {value!r} must be text in quotes")
+    return TextValue(value, source)
 
 
 def parse_amount(
@@ -81,17 +98,21 @@ def parse_line(
 ) -> JournalLine:
     account_line = one_line(lines, "account", start, end, SOURCE)
     require_keys(raw, LINE_KEYS, OPTIONAL_LINE_KEYS, f"{SOURCE}:{account_line}")
-    memo = raw.get("memo")
+    memo = text_at(raw, "memo", lines, start, end) if "memo" in raw else None
     return JournalLine(
-        account=raw["account"],
+        account=text_at(raw, "account", lines, start, end).text,
         debit=parse_amount(raw, "debit", lines, start, end),
         credit=parse_amount(raw, "credit", lines, start, end),
-        memo=memo,
+        memo=memo.text if memo else None,
         source=SourceRef(SOURCE, account_line),
-        memo_source=None
-        if memo is None
-        else SourceRef(SOURCE, one_line(lines, "memo", start, end, SOURCE)),
+        memo_source=memo.source if memo else None,
     )
+
+
+def require_list(value: Any, where: str) -> list[Any]:
+    if not isinstance(value, list):
+        raise InputFormatError(f"{where}: expected a JSON list")
+    return value
 
 
 def line_spans(
@@ -110,21 +131,24 @@ def line_spans(
 def parse_entry(raw: dict[str, Any], lines: list[str], start: int, end: int) -> Journal:
     where = f"{SOURCE}:{start}"
     require_keys(raw, ENTRY_KEYS, set(), where)
-    spans = line_spans(lines, start, end, len(raw["lines"]))
+    raw_lines = require_list(raw["lines"], f"{where} lines")
+    spans = line_spans(lines, start, end, len(raw_lines))
+    date_text = text_at(raw, "date", lines, start, end)
+    description = text_at(raw, "description", lines, start, end)
+    prepared_by = text_at(raw, "prepared_by", lines, start, end)
     return Journal(
-        journal_id=raw["id"],
-        entity=raw["entity"],
-        date=parse_iso_date(raw["date"], f"{where} date"),
-        description=raw["description"],
-        prepared_by=raw["prepared_by"],
+        journal_id=text_at(raw, "id", lines, start, end).text,
+        entity=text_at(raw, "entity", lines, start, end).text,
+        date=parse_iso_date(date_text.text, f"{date_text.source} date"),
+        description=description.text,
+        prepared_by=prepared_by.text,
         lines=tuple(
             parse_line(line, lines, span_start, span_end)
-            for line, (span_start, span_end) in zip(raw["lines"], spans, strict=True)
+            for line, (span_start, span_end) in zip(raw_lines, spans, strict=True)
         ),
         source=SourceRef(SOURCE, start),
-        description_source=SourceRef(
-            SOURCE, one_line(lines, "description", start, end, SOURCE)
-        ),
+        description_source=description.source,
+        prepared_by_source=prepared_by.source,
         content_sha256=content_sha256(raw),
     )
 
@@ -140,7 +164,7 @@ def load_journals(pack: LoadedPack) -> JournalBatch:
         ) from error
     require_keys(data, BATCH_KEYS, set(), SOURCE)
     lines = text.splitlines()
-    entries = data["entries"]
+    entries = require_list(data["entries"], f"{SOURCE} entries")
     starts = key_lines(lines, "id", 1, len(lines) + 1)
     if len(starts) != len(entries):
         raise InputFormatError(
@@ -156,12 +180,10 @@ def load_journals(pack: LoadedPack) -> JournalBatch:
             raise InputFormatError(
                 f"{SOURCE}:{start}: id line does not match parsed id"
             )
+    header_end = starts[0] if starts else len(lines) + 1
     return JournalBatch(
-        period=data["period"],
-        note=data["note"],
-        note_source=SourceRef(
-            SOURCE,
-            one_line(lines, "note", 1, starts[0] if starts else len(lines) + 1, SOURCE),
-        ),
+        name=text_at(data, "batch", lines, 1, header_end),
+        period=text_at(data, "period", lines, 1, header_end),
+        note=text_at(data, "note", lines, 1, header_end),
         journals=journals,
     )

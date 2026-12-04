@@ -5,6 +5,7 @@ pack is exactly those files, byte for byte. The engine uses `load_pack`, which h
 only when a listed file is missing and reports any other difference as an issue.
 """
 
+import codecs
 import hashlib
 import os
 import sys
@@ -12,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from consolidation.model import Action, Issue, SourceRef
+from consolidation.model import Action, InputFormatError, Issue, SourceRef
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 BUNDLE = REPO_ROOT / "docs" / "Northwind_TakeHome_v2"
@@ -51,8 +52,19 @@ class LoadedPack:
     issues: tuple[Issue, ...]
 
     def text(self, name: str) -> str:
-        """utf-8-sig, so a file saved from Excel with a byte-order mark still loads."""
-        return self.contents[name].decode("utf-8-sig")
+        return decode_text(self.contents[name], name)
+
+
+def decode_text(data: bytes, name: str) -> str:
+    """UTF-8; a leading byte-order mark, as Excel writes, is accepted and dropped."""
+    body = data.removeprefix(codecs.BOM_UTF8)
+    try:
+        return body.decode("utf-8")
+    except UnicodeDecodeError as error:
+        line = body[: error.start].count(b"\n") + 1
+        raise InputFormatError(
+            f"{name}:{line}: not UTF-8 text (byte {body[error.start]:#04x})"
+        ) from error
 
 
 def sha256_hex(data: bytes) -> str:

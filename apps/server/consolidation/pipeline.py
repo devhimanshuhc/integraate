@@ -12,7 +12,12 @@ from consolidation.journal_decisions import (
 from consolidation.journal_rules import JournalContext
 from consolidation.load.acquisition_note import parse_acquisition_note
 from consolidation.load.inputs import load_inputs
-from consolidation.load.overrides import load_overrides, split_stale, unused_issue
+from consolidation.load.overrides import (
+    NO_OVERRIDES,
+    load_overrides,
+    split_stale,
+    unused_issue,
+)
 from consolidation.mapping import applied_mapping_overrides, map_trial_balances
 from consolidation.model import Issue
 from consolidation.pack import load_pack
@@ -28,10 +33,13 @@ class RunResult:
     issues: tuple[Issue, ...]
 
 
-def run(data_dir: Path, overrides_path: Path) -> RunResult:
+def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
+    """overrides_path None runs without any human overrides (--no-overrides)."""
     pack = load_pack(data_dir)
     inputs = load_inputs(pack)
-    loaded_overrides = load_overrides(overrides_path)
+    loaded_overrides = (
+        NO_OVERRIDES if overrides_path is None else load_overrides(overrides_path)
+    )
     current_overrides, stale = split_stale(loaded_overrides, inputs)
     note = parse_acquisition_note(pack.text("acquisition_note.md"))
     resolver = AccountResolver(inputs, mapping_overrides(current_overrides))

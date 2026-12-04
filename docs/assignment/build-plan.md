@@ -14,7 +14,7 @@ Read `northwind-brief.md` first. Requirement-by-requirement status lives in `req
 |---|---|
 | Where the engine lives | Plain package `apps/server/consolidation/`, independent of FastAPI and the database |
 | Python | 3.12, pinned; everything runs through `uv run` |
-| Command | `pnpm consolidate` → `uv run --directory apps/server python -m consolidation`, with optional `--data`, `--output`, `--overrides` |
+| Command | `pnpm consolidate` → `uv run --directory apps/server python -m consolidation`, with optional `--data`, `--output`, and `--overrides` or `--no-overrides` (run on the data as given) |
 | Output | `output/` at the repo root; committed at submission so a rerun can be compared byte for byte |
 | Control figures file | `control_figures_hc.json` |
 | LLM | None in the engine. An optional `--suggest` mode (writes `suggestions.json`, never touches figures) only if time is left at the very end |
@@ -152,7 +152,7 @@ Journal status precedence when several rules fire: rejected > held > posted. Tex
 
 | Trap | Rule | Outcome |
 |---|---|---|
-| JE-006 injected memo | `text.addressed_to_automation` on every free-text field | journal held; elsewhere flagged |
+| JE-006 injected memo | `text.addressed_to_automation` on every free-text field: every CSV cell, every markdown line, the journal batch fields, and each journal's description, memos and `prepared_by` | journal held; elsewhere flagged |
 | JE-006 unbalanced | `journal.unbalanced` (beyond 0.005) | rejected |
 | JE-017 dated 2025 | `journal.outside_period` (entity's in-group window from `entities.csv`) | rejected |
 | JE-014 / JE-019 | `journal.duplicate` (same entity, date and line set; first in file order posts) | later copy held |
@@ -178,8 +178,8 @@ Counts before overrides: **12 posted / 2 rejected / 6 held**, confirmed by `test
 Added while building step 3:
 
 - `journal.unknown_entity` (held) for a journal naming an entity not in `entities.csv`.
-- `override.refused` (flagged): an override cannot post a journal that is unbalanced or names an unmappable account.
-- Month names are matched only when capitalised ("December", not "may"); abbreviations such as "Dec" are not recognised. A quarter is read both as a calendar quarter and as the entity's fiscal quarter (India's year starts in April), and the rule fires on either.
+- `override.refused` (flagged): an override cannot post a journal that is unbalanced, names an unmappable account, or is dated outside the entity's in-group window (policy 6).
+- Month names are matched only when capitalised ("December", not "may"); abbreviations such as "Dec" are not recognised. A four-digit year right after a month or quarter is used ("January 2025" is 2025-01); without one, the reporting year is assumed. A quarter is read both as a calendar quarter and as the entity's fiscal quarter (India's year starts in April), and the rule fires on either.
 
 ## Control figure shapes
 
@@ -226,7 +226,7 @@ Agreed on 2026-12-05. `control_figures_hc.json` has exactly the 12 appendix keys
 
 ## Halts and failures
 
-- Halt with a non-zero exit: a listed input file is missing, an input's layout changed, or `overrides.json` is malformed.
+- Halt with a non-zero exit: a listed input file is missing, an input's layout changed (including a number where text is expected, JSON that does not parse, or a file that is not UTF-8), or `overrides.json` is malformed. Every halt names the file and, where there is one, the line. A UTF-8 byte-order mark is accepted.
 - Invariant check fails (BS balances, eliminations net to zero, group TB equals its parts, posted journals balance): only `issues.json` and `run_manifest.json` are written (`"checks": "failed"`, the check's figures), exit 1. Stale outputs from earlier runs are removed first, by exact file name.
 - Data problems never crash the run; they become issues.
 

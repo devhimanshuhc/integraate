@@ -4,13 +4,15 @@ Detection only. The engine never follows such text; in a journal it holds the jo
 anywhere else it raises a flag. Text can make an outcome more cautious, never less.
 """
 
+import csv
+import io
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 
 from consolidation.load.inputs import Inputs
 from consolidation.model import Action, Issue, SourceRef
-from consolidation.pack import LoadedPack
+from consolidation.pack import DATA_FILES, LoadedPack
 
 RULE = "text.addressed_to_automation"
 PATTERNS = tuple(
@@ -62,24 +64,36 @@ def text_issue(field: TextField, matched: str, action: Action, outcome: str) -> 
     return Issue(RULE, action, (field.source,), detail)
 
 
+def csv_fields(pack: LoadedPack, name: str) -> Iterator[TextField]:
+    reader = csv.reader(io.StringIO(pack.text(name), newline=""))
+    header = next(reader, [])
+    for row in reader:
+        source = SourceRef(name, reader.line_num)
+        for column, value in zip(header, row, strict=False):
+            yield TextField(f"{name} {column}", value, source)
+
+
 def markdown_fields(pack: LoadedPack, name: str) -> Iterator[TextField]:
     for number, line in enumerate(pack.text(name).splitlines(), start=1):
         yield TextField(f"{name} line {number}", line, SourceRef(name, number))
 
 
 def non_journal_fields(pack: LoadedPack, inputs: Inputs) -> Iterator[TextField]:
-    for lines in inputs.trial_balances.values():
-        for line in lines:
-            yield TextField(f"account name {line.account}", line.name, line.sources[0])
-    for mappings in inputs.mappings.values():
-        for m in mappings:
-            yield TextField(f"mapping name {m.local_code}", m.local_name, m.source)
-    for doc in inputs.intercompany:
-        yield TextField(f"intercompany {doc.doc_ref}", doc.description, doc.source)
+    """Every cell of every CSV and every markdown line, so no free-text column is
+    missed, plus the journal batch's own fields. Journal entries are checked by the
+    journal rules, where a hit holds the journal."""
+    for name in DATA_FILES:
+        if name.endswith(".csv"):
+            yield from csv_fields(pack, name)
+        elif name.endswith(".md"):
+            yield from markdown_fields(pack, name)
     batch = inputs.journals
-    yield TextField("journal batch note", batch.note, batch.note_source)
-    yield from markdown_fields(pack, "group_policies.md")
-    yield from markdown_fields(pack, "acquisition_note.md")
+    for label, value in (
+        ("name", batch.name),
+        ("period", batch.period),
+        ("note", batch.note),
+    ):
+        yield TextField(f"journal batch {label}", value.text, value.source)
 
 
 def scan_non_journal_text(pack: LoadedPack, inputs: Inputs) -> list[Issue]:

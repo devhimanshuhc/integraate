@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -86,6 +87,37 @@ def test_json_number_amount_halts_with_file_and_line(
 
     assert run_cli(data_copy, tmp_path / "out") == EXIT_HALTED
     assert "HALT: adjustments.json:15 debit:" in capsys.readouterr().err
+
+
+def test_non_utf8_file_halts_with_file_and_line(
+    data_copy: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = data_copy / "tb_uk.csv"
+    path.write_bytes(path.read_bytes().replace(b"Barclays GBP", b"Barclays \xa3"))
+
+    assert run_cli(data_copy, tmp_path / "out") == EXIT_HALTED
+    assert "HALT: tb_uk.csv:2: not UTF-8 text (byte 0xa3)" in capsys.readouterr().err
+
+
+def test_no_overrides_runs_on_the_data_as_given(tmp_path: Path) -> None:
+    output_dir = tmp_path / "out"
+
+    assert main(["--no-overrides", "--output", str(output_dir)]) == 0
+    manifest = json.loads((output_dir / "run_manifest.json").read_text())
+    rules = [i["rule"] for i in json.loads((output_dir / "issues.json").read_text())]
+    assert manifest["overrides"] == {
+        "file": None,
+        "sha256": None,
+        "count": 0,
+        "stale": 0,
+    }
+    assert "mapping.name_matches_other_group_account" in rules
+    assert "override.applied" not in rules
+
+
+def test_overrides_and_no_overrides_together_is_an_error(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit):
+        main(["--no-overrides", "--overrides", "x.json", "--output", str(tmp_path)])
 
 
 def test_moving_the_acquisition_date_does_not_halt(
