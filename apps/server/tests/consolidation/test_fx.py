@@ -124,11 +124,15 @@ def test_missing_rate_is_none_with_a_reason_never_another_type() -> None:
     rate = find(closing_key("GBP", "SGD"))
 
     assert rate.value is None
-    assert rate.how.endswith("not given directly, inverted or as a same-type cross rate")
+    assert rate.how.endswith(
+        "not given directly, inverted or as a same-type cross rate"
+    )
 
 
 def test_part_year_window_other_than_h2_has_no_average() -> None:
-    assert find(average_key("GBP", "INR", (date(2024, 10, 1), REPORTING_END))).value is None
+    october_on = (date(2024, 10, 1), REPORTING_END)
+
+    assert find(average_key("GBP", "INR", october_on)).value is None
 
 
 def test_two_possible_cross_rates_is_missing(data_copy: Path) -> None:

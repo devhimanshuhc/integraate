@@ -123,7 +123,8 @@ class RateFinder:
         given = self.given((quote, base, rate_type, as_of))
         if given is None or given.value is None:
             return None
-        return Rate(key, 1 / given.value, given.sources, f"inverse of {given.describe()}")
+        how = f"inverse of {given.describe()}"
+        return Rate(key, 1 / given.value, given.sources, how)
 
     def cross(self, key: RateKey) -> Rate | list[str]:
         base, quote, rate_type, as_of = key

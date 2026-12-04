@@ -4,7 +4,12 @@ from typing import Any
 
 from consolidation.accounts import AccountResolver, mapping_overrides
 from consolidation.acquisition_checks import cross_check
-from consolidation.fx import rate_problems
+from consolidation.fx import (
+    RateFinder,
+    applied_rate_overrides,
+    rate_overrides,
+    rate_problems,
+)
 from consolidation.journal_decisions import (
     count_statuses,
     decide_journals,
@@ -22,6 +27,7 @@ from consolidation.load.overrides import (
 from consolidation.mapping import applied_mapping_overrides, map_trial_balances
 from consolidation.model import Issue
 from consolidation.pack import load_pack
+from consolidation.retranslate import Retranslation, retranslate
 from consolidation.tb_checks import check_tb_balances
 from consolidation.text_guard import scan_non_journal_text
 
@@ -32,6 +38,7 @@ ENGINE_STAGE = "step 3: mapping and journal rules applied; no FX or statements y
 class RunResult:
     run_manifest: dict[str, Any]
     issues: tuple[Issue, ...]
+    retranslation: Retranslation
 
 
 def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
@@ -51,7 +58,9 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
     journals = decide_journals(
         inputs.journals.journals, context, journal_overrides(current_overrides)
     )
-    used = resolver.used | journals.used_overrides
+    finder = RateFinder(inputs.fx_rates, rate_overrides(current_overrides))
+    retranslation = retranslate(mapped.lines, inputs, finder)
+    used = resolver.used | journals.used_overrides | finder.used
     issues = sorted(
         (
             *pack.issues,
@@ -61,7 +70,9 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
             *scan_non_journal_text(pack, inputs),
             *mapped.issues,
             *journals.issues,
+            *retranslation.issues,
             *applied_mapping_overrides(inputs, resolver),
+            *applied_rate_overrides(finder),
             *stale,
             *(unused_issue(o) for o in current_overrides if o not in used),
         ),
@@ -83,4 +94,4 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
             "stale": len(stale),
         },
     }
-    return RunResult(run_manifest, tuple(issues))
+    return RunResult(run_manifest, tuple(issues), retranslation)

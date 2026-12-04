@@ -1,4 +1,5 @@
 import json
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any
 
@@ -6,6 +7,7 @@ from consolidation.model import Issue
 from consolidation.pipeline import RunResult
 
 INITIALS = "hc"
+CENT = Decimal("0.01")
 OUTPUT_FILES = (
     "consolidated_tb.csv",
     "balance_sheet.json",
@@ -16,6 +18,11 @@ OUTPUT_FILES = (
     f"control_figures_{INITIALS}.json",
     "run_manifest.json",
 )
+
+
+def rounded(amount: Decimal) -> Decimal:
+    """Policy 7: full precision until here, then 2 dp."""
+    return amount.quantize(CENT, rounding=ROUND_HALF_UP)
 
 
 def clear_previous_outputs(output_dir: Path) -> None:
@@ -31,7 +38,7 @@ def issue_to_json(issue: Issue) -> dict[str, Any]:
         "sources": [str(source) for source in issue.sources],
         "rule": issue.rule,
         "action": str(issue.action),
-        "amount": None if issue.amount is None else str(issue.amount),
+        "amount": None if issue.amount is None else str(rounded(issue.amount)),
         "currency": issue.currency,
         "affects": list(issue.affects),
         "detail": issue.detail,
