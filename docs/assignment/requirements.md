@@ -39,7 +39,7 @@ Status: **Done** · **Partial** · **Planned** (step) · **Open** (needs the use
 
 | # | Requirement | Where we meet it | Status |
 |---|---|---|---|
-| 1 | Architecture doc, ≤ 6 pages, PDF or Markdown | `docs/architecture.md` (to write) | Planned (step 7) |
+| 1 | Architecture doc, ≤ 6 pages, PDF or Markdown | `docs/architecture.md` | Partial (outline with page budget; text to come) |
 | 1a | Agent topology for the full product, and why | Architecture doc | Planned (step 7) |
 | 1b | Line between deterministic code and LLM; where AI earns its place | Architecture doc; engine is LLM-free by decision | Planned (step 7) |
 | 1c | Failure modes: wrong mappings, imbalances, IC disagreements, missing rates, untrusted text | Engine rules + architecture doc | Planned (steps 3–5, 7) |
