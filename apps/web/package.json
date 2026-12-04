@@ -12,7 +12,7 @@
 		"test:cov": "vitest run --coverage"
 	},
 	"dependencies": {
-		"@hookform/resolvers": "^6.0.0",
+		"@hookform/resolvers": "^7.0.10",
 		"@repo/shared": "workspace:*",
 		"@repo/ui": "workspace:*",
 		"@tanstack/react-query": "^5.104.5",
