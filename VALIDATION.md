@@ -1,0 +1,100 @@
+# VALIDATION.md
+
+I know the outputs are right because every figure is checked three ways: by checks the engine runs on itself, by tests that recompute figures without the engine's code, and by my own hand recompute, which matched every figure except one, where I was the one who was wrong. Run it all with `pnpm test` (243 tests) and `pnpm consolidate`.
+
+## The checks you coded
+
+Four layers, each with a different response when it fails.
+
+| Layer | What it checks | What happens when it fails | Where |
+|---|---|---|---|
+| Loading | Exact column headers, plain decimal numbers, ISO dates, `YYYY-MM` months, text where text belongs, valid JSON and UTF-8 | The run halts (exit 2) naming the file and line, for example `HALT: adjustments.json:15 debit: 85000.0 must be a decimal written as text` | `load/`, `fields.py` |
+| Data checks | Each TB balances (`tb.balances`); the acquisition note against the TBs, monthly P&L and the parent's investment, within 0.005 (`note.*`); India's monthly P&L against its TB (`monthly.reconciles_to_tb`); sub-ledgers against the TB (`subledger.reconciles`); opening equity against `prior_year_group.csv` (`equity.opening_ties`); exchange rates above zero, one row per rate (`fx.rate_invalid`, `fx.rate_duplicate`) | A flagged or blocked issue in `output/issues.json`; the figure is never patched | `tb_checks.py`, `acquisition_checks.py`, `pre_acquisition.py`, `reconcile.py`, `fx.py` |
+| Journal rules | Balance, period, mappable accounts, exact and near duplicates, months already booked, balances pushed to the wrong side, text aimed at automated tools | The journal is rejected or held; 12 posted, 2 rejected, 6 held | `journal_rules.py`, `journal_decisions.py` |
+| Invariants | 12 on the delivered pack: the group TB nets to zero; the balance sheet balances; each of the 5 consolidation entries nets to zero; posted journals balance for each of the 3 companies; share capital and retained earnings roll forward with nothing unexplained | Only `issues.json` and `run_manifest.json` are written and the exit code is 1 (`test_failed_check_writes_only_issues_and_manifest_and_exits_1`) | `checks.py` |
+
+The pre-commit hook adds four more: gitleaks for secrets, a byte-for-byte check that the data pack is as delivered, ruff and mypy (`lefthook.yml`).
+
+## Figures you recomputed independently
+
+`tests/consolidation/test_independent_recompute.py` shares only the input layer with the engine: the file reader and the acquisition-note parser. It does its own arithmetic straight from the CSV rows. Other tests recompute single figures by a different formula from the engine's.
+
+| Figure | Recomputed | Engine output | Test |
+|---|---|---|---|
+| Opening group equity, rebuilt from the TBs at the opening rate | 14,267,097.93 | Ties to `prior_year_group.csv` with a gap of 0.00 | `test_independent_recompute.py` |
+| GBP/INR closing rate, GBP/USD × USD/INR | 107.28186 | 107.281860 | same |
+| Intercompany gap, US receivable vs UK payable as booked | 20,066.42 | 20,066.42 | same |
+| … in transit, INV-US-2291 | 8,108.54 | 8,108.54 | same |
+| … UK payable not retranslated | 11,957.88 | 11,957.88 | same |
+| Intercompany P&L leftover to 7300 | 1,966.21 | 1,966.21 | same |
+| India profit, July to December | 42,000,000.00 INR | 42,000,000.00 INR | same |
+| Goodwill on India | 147,600,000.00 INR | 147,600,000.00 INR | same |
+| India translation difference: equity × (1/spot − 1/closing) + profit × (1/average − 1/closing) | 108,244.27 | 108,244.27 | `test_translate.py` |
+| Goodwill in GBP, at closing and at acquisition | 1,375,815.07 and 1,399,759.91 | same | `test_consolidation.py` |
+| NCI at acquisition, 20% × 678,000,000 INR at spot | 1,285,958.29 | same | same |
+| profit_nci, 20% × 39,600,000 INR at the H2 average | 73,474.98 | same | same |
+| nci_closing, 20% × India's closing net assets | 1,337,784.41 | same | same |
+
+Outside the tests I also recomputed the step 4 and step 5 figures by hand; every one matched, including group profit of 2,831,865.53 to the cent. Total equity was the exception, below.
+
+## The 1p total equity investigation
+
+My hand recompute gave total equity of 18,407,219.53; the engine gave 18,407,219.52. I asked the AI to explain the cent before going on, not to adjust it.
+
+- The engine's unrounded total is 18,407,219.5189.
+- A recompute from the raw CSV figures with no engine code, adding each company's closing net assets in GBP and goodwill (US 6,688,946.53, UK 3,653,535.86, India 6,688,922.06, goodwill 1,375,815.07), gave the same total to every digit.
+- Five other rounding paths gave .50, .51 or .52, never .53: rounding TB balances first, rounding every line first, rounding the cross rates to 5 places, building equity from rounded movements, and adding the four rounded equity components.
+- The error was mine: I had started from the opening equity in `prior_year_group.csv`, which is already rounded.
+
+It still exposed a real gap. The four equity components round to .51 while the total rounds to .52. Since `d7d3153` each figure is rounded on its own and `output/balance_sheet.json` shows a `rounding` line of 0.01, instead of nudging one component to fit. A second check of mine, a 0.0031 GBP difference from rounding in the US's recorded investment in India, landed in the translation reserve and changed no reported figure. Both are logged in `docs/AI-mistakes.md` as checks that found my error.
+
+## Drill tests: changing an input
+
+The PDF says the follow-up session will change an input and ask what I expect. These tests do that on a copy of the data and check the prediction.
+
+| Change | Prediction | Test |
+|---|---|---|
+| Add a GBP/SGD closing rate of 1.73 | `sgd_bank_gbp` becomes 23,121.39; total assets, group profit, profit to owners and total equity each rise by 111.39 (within 1p of rounding); NCI and goodwill don't move | `test_adding_the_missing_sgd_rate_changes_what_was_predicted` |
+| Move the acquisition date to 1 October in the note and `entities.csv` | The run completes and flags that the note's 18,000,000 pre-acquisition profit no longer matches the 38,160,000 in the monthly P&L | `test_moving_the_acquisition_date_does_not_halt` |
+| Change JE-019 by one cent | Held as a possible duplicate | `test_near_copy_within_one_percent_is_held` |
+| Fix JE-006's imbalance | Still held, because of its memo | `test_balanced_je006_is_still_held_for_its_memo` |
+| Edit any input file | Reported as `pack.differs_from_delivery`, not halted | `test_changed_input_is_reported_not_halted` |
+| Write a journal amount as a number, break the JSON, or save a file that isn't UTF-8 | A clean halt with file and line, never a traceback | `test_journals.py`, `test_cli.py` |
+| Run twice | Byte-identical files | `test_two_runs_are_byte_identical` |
+
+I also cloned the repo fresh, ran `pnpm bootstrap` and `pnpm consolidate`, and all 8 output files were byte-identical to my working copy. That run was by hand, not a test.
+
+## At least 3 things your AI tool got wrong, each with the commit that fixed it
+
+Every hash below is on `main`. The one exception is `2771e94`, which was rewritten before it was pushed, with my approval, and so no longer exists.
+
+### Figures and logic
+
+| What the AI got wrong | How it was caught | Introduced | Fixed |
+|---|---|---|---|
+| Journal issues left the amount affected empty for most rules, though the PDF asks for "amount affected". JE-012 showed nothing instead of 1,850,000 INR, and JE-009 showed the balance it would leave, 15,700, instead of its own 64,000 | The AI's own strict review of the repo against the PDF | `b9c749d` | `8899e0a` |
+| The acquisition-note parser had data values written into its patterns ("Northwind Inc.", "1 April 2024", "1 April to 30 June 2024"), so moving the acquisition date halted the run | The same review; reproduced by moving the date in a copy of the data | `34347d3` | `8899e0a` |
+| The note cross-checks looked up India's share capital and reserves by the local codes `IN-SC` and `IN-RE`, against the rule that nothing is found by a hard-coded account code | The AI, reviewing its own code | `34347d3` | `5ee6a0b` |
+| The brief said JE-009 would leave UK accruals at a 22,500 debit. It ignored JE-007, which comes first in the file, so the real figure is 15,700 | The AI, while designing the rule that replays journals in file order | `545133d` | `7ba4c13` |
+| Committed step 4e with 3 ruff errors: the command committed even though the lint check had failed, and the pre-commit hook didn't run ruff | The AI, on reading the check output after the commit | `e2e0ed3` | `1df17a8`; the hook now runs ruff and mypy (`e9168cc`) |
+
+### Process
+
+| What the AI got wrong | How it was caught | Introduced | Fixed |
+|---|---|---|---|
+| Wrote that the submission goes to Plainflow, the company in the scenario; it goes to Integraate | Me | `545133d` | `1dada1e` |
+| Ran checks on the system Python 3.9 and patched around the crash instead of pinning a version | Me | `545133d`, `1dada1e` | `34347d3` |
+| Told me 6 receipt files were tracked in git; there were 10 | The AI, listing files before deleting | in conversation | `1dada1e` |
+| Committed my 2310 override inside an engine commit whose message called the overrides file empty | The AI, straight after committing | `2771e94` (rewritten) | `f979ea1`, `02f30c0` |
+
+### Caught before they were committed
+
+| What the AI got wrong | What caught it | Commit that went in correct |
+|---|---|---|
+| A test expected JE-006's id on line 103 of `adjustments.json`; it is line 102 | `test_every_reported_field_has_its_line` | `398d0d1` |
+| A test expected JE-001's debit on line 14; it is line 15 | `test_json_number_amount_halts_with_file_and_line` | `8899e0a` |
+| The independent formula for India's translation difference had the profit term's sign wrong | `test_india_translation_difference_recomputed_from_net_assets_and_profit` | `d4a3e42` |
+| The rounding row in `consolidated_tb.csv` doubled the gap instead of cancelling it (sum −0.04) | Summing the file before committing | `1d7bf66` |
+| The README said to pass options as `pnpm consolidate -- --no-overrides`, which fails | Running the command before committing | `a04cf9f` |
+| The architecture outline said the engine has 50 Python files; it has 42 | Counting the files before committing | `243644e` |
+| `DECISIONS.md` cited the wrong transcript line for the first outlier rule | Opening every cited line before committing | `2d7aa42` |
