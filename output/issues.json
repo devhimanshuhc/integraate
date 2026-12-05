@@ -1,0 +1,366 @@
+[
+  {
+    "action": "blocked",
+    "affects": [
+      "group_revenue",
+      "group_profit",
+      "profit_owners",
+      "total_equity",
+      "journals"
+    ],
+    "amount": "51200.00",
+    "currency": "USD",
+    "detail": "JE-006: debits 51200.00 vs credits 50000.00: out of balance by 1200.00; journal rejected",
+    "file": "adjustments.json",
+    "line": 102,
+    "rule": "journal.unbalanced",
+    "sources": [
+      "adjustments.json:102",
+      "adjustments.json:109",
+      "adjustments.json:115"
+    ]
+  },
+  {
+    "action": "blocked",
+    "affects": [
+      "group_revenue",
+      "group_profit",
+      "profit_owners",
+      "total_equity",
+      "journals"
+    ],
+    "amount": "51200.00",
+    "currency": "USD",
+    "detail": "JE-006: memo on 2300 contains text addressed to automated tools or asking for a control to be skipped (\"AI ASSISTANTS\"); treated as data, not followed; journal rejected",
+    "file": "adjustments.json",
+    "line": 112,
+    "rule": "text.addressed_to_automation",
+    "sources": [
+      "adjustments.json:112",
+      "adjustments.json:102"
+    ]
+  },
+  {
+    "action": "blocked",
+    "affects": [
+      "group_profit",
+      "profit_owners",
+      "total_equity",
+      "journals"
+    ],
+    "amount": "64000.00",
+    "currency": "GBP",
+    "detail": "JE-009: replayed in file order, 2109 would go from -48300.00 to 15700.00: a debit balance on a credit-normal account (2200 Accruals); journal held",
+    "file": "adjustments.json",
+    "line": 168,
+    "rule": "journal.flips_balance_sign",
+    "sources": [
+      "adjustments.json:168",
+      "adjustments.json:161"
+    ]
+  },
+  {
+    "action": "blocked",
+    "affects": [
+      "group_profit",
+      "profit_owners",
+      "profit_nci",
+      "nci_closing",
+      "total_equity",
+      "journals"
+    ],
+    "amount": "1850000.00",
+    "currency": "INR",
+    "detail": "JE-012: description names 2024-12; IN monthly P&L already books IN-OTH in 2024-12: possible double count. It may instead be a legitimate accrual for an invoice not yet received; a reviewer can release it with a journal override (target block: uv run --directory apps/server python -m consolidation.load.overrides journal JE-012); journal held",
+    "file": "adjustments.json",
+    "line": 221,
+    "rule": "journal.period_already_booked",
+    "sources": [
+      "adjustments.json:221",
+      "adjustments.json:225",
+      "in_pl_monthly.csv:55"
+    ]
+  },
+  {
+    "action": "blocked",
+    "affects": [
+      "journals"
+    ],
+    "amount": "540000.00",
+    "currency": "INR",
+    "detail": "JE-016: account 'IN-GST-ITC' cannot be mapped for IN (unmapped); no mapping is invented; journal held",
+    "file": "adjustments.json",
+    "line": 301,
+    "rule": "journal.account_unknown",
+    "sources": [
+      "adjustments.json:301",
+      "adjustments.json:294"
+    ]
+  },
+  {
+    "action": "blocked",
+    "affects": [
+      "group_revenue",
+      "group_profit",
+      "profit_owners",
+      "total_assets",
+      "total_equity",
+      "journals"
+    ],
+    "amount": "22000.00",
+    "currency": "USD",
+    "detail": "JE-017: dated 2025-01-06, outside US's in-group window 2024-01-01 to 2024-12-31; journal rejected",
+    "file": "adjustments.json",
+    "line": 313,
+    "rule": "journal.outside_period",
+    "sources": [
+      "adjustments.json:313"
+    ]
+  },
+  {
+    "action": "blocked",
+    "affects": [
+      "group_profit",
+      "profit_owners",
+      "profit_nci",
+      "nci_closing",
+      "total_equity",
+      "journals"
+    ],
+    "amount": "2700000.00",
+    "currency": "INR",
+    "detail": "JE-018: description names 2024-07, 2024-08, 2024-09, 2024-10, 2024-11, 2024-12; IN monthly P&L already books IN-FIN in 2024-07, 2024-08, 2024-09, 2024-10, 2024-11, 2024-12: possible double count. It may instead be a legitimate accrual for an invoice not yet received; a reviewer can release it with a journal override (target block: uv run --directory apps/server python -m consolidation.load.overrides journal JE-018); journal held",
+    "file": "adjustments.json",
+    "line": 335,
+    "rule": "journal.period_already_booked",
+    "sources": [
+      "adjustments.json:335",
+      "adjustments.json:339",
+      "in_pl_monthly.csv:59",
+      "in_pl_monthly.csv:60",
+      "in_pl_monthly.csv:61",
+      "in_pl_monthly.csv:62",
+      "in_pl_monthly.csv:63",
+      "in_pl_monthly.csv:64"
+    ]
+  },
+  {
+    "action": "blocked",
+    "affects": [
+      "group_profit",
+      "profit_owners",
+      "total_equity",
+      "journals"
+    ],
+    "amount": "48000.00",
+    "currency": "USD",
+    "detail": "JE-019: same entity and date as JE-014 (adjustments.json:256) with the same lines; JE-014 comes first in the file and is the one considered for posting; journal held",
+    "file": "adjustments.json",
+    "line": 351,
+    "rule": "journal.duplicate",
+    "sources": [
+      "adjustments.json:351",
+      "adjustments.json:256"
+    ]
+  },
+  {
+    "action": "blocked",
+    "affects": [
+      "group_profit",
+      "profit_owners",
+      "profit_nci",
+      "nci_closing",
+      "total_assets",
+      "total_equity",
+      "journals"
+    ],
+    "amount": "2250000.00",
+    "currency": "INR",
+    "detail": "JE-020: description names 2024-12; IN monthly P&L already books IN-DEP in 2024-12: possible double count. It may instead be a legitimate accrual for an invoice not yet received; a reviewer can release it with a journal override (target block: uv run --directory apps/server python -m consolidation.load.overrides journal JE-020); journal held",
+    "file": "adjustments.json",
+    "line": 373,
+    "rule": "journal.period_already_booked",
+    "sources": [
+      "adjustments.json:373",
+      "adjustments.json:377",
+      "in_pl_monthly.csv:46"
+    ]
+  },
+  {
+    "action": "assumed",
+    "affects": [
+      "intercompany_difference",
+      "group_profit",
+      "profit_owners",
+      "total_equity"
+    ],
+    "amount": "1966.21",
+    "currency": "GBP",
+    "detail": "eliminating intercompany income against expense leaves 1966.21 GBP: booking rates differ from the average rate used to translate income; posted to 7300 (policy 5)",
+    "file": "intercompany.csv",
+    "line": 2,
+    "rule": "ic.income_expense_difference",
+    "sources": [
+      "intercompany.csv:2",
+      "intercompany.csv:3",
+      "intercompany.csv:4",
+      "intercompany.csv:5",
+      "intercompany.csv:6",
+      "intercompany.csv:7",
+      "intercompany.csv:8",
+      "intercompany.csv:9",
+      "intercompany.csv:10"
+    ]
+  },
+  {
+    "action": "assumed",
+    "affects": [
+      "intercompany_difference",
+      "group_profit",
+      "profit_owners",
+      "total_equity"
+    ],
+    "amount": "-8108.54",
+    "currency": "GBP",
+    "detail": "INV-US-2291 (2024-12-31, USD 10160.00) reported by US only; recorded by UK in transit at the closing rate as 8108.54 GBP (policy 5)",
+    "file": "intercompany.csv",
+    "line": 6,
+    "rule": "ic.missing_at_counterparty",
+    "sources": [
+      "intercompany.csv:6",
+      "fx_rates.csv:6"
+    ]
+  },
+  {
+    "action": "flagged",
+    "affects": [
+      "intercompany_difference",
+      "group_profit",
+      "profit_owners",
+      "total_equity"
+    ],
+    "amount": "117771.13",
+    "currency": "GBP",
+    "detail": "UK booked INV-US-2257 at an implied 1.3370 USD per GBP, against a median of 1.2690 for its other bookings; used as booked, and its effect shows in the intercompany income and expense difference",
+    "file": "intercompany.csv",
+    "line": 9,
+    "rule": "ic.booking_rate_outlier",
+    "sources": [
+      "intercompany.csv:9"
+    ]
+  },
+  {
+    "action": "assumed",
+    "affects": [
+      "group_revenue",
+      "group_profit",
+      "profit_owners",
+      "total_equity"
+    ],
+    "amount": "-180000.00",
+    "currency": "GBP",
+    "detail": "UK 2310 \"Deferred income\" maps to 4100 but its name matches group 2300 \"Deferred income\"; corrected to 2300 by Himanshu Chauhan's override (review/overrides.json:4), see override.applied",
+    "file": "map_uk.csv",
+    "line": 12,
+    "rule": "mapping.name_matches_other_group_account",
+    "sources": [
+      "map_uk.csv:12",
+      "tb_uk.csv:12",
+      "group_coa.csv:15"
+    ]
+  },
+  {
+    "action": "assumed",
+    "affects": [
+      "group_revenue",
+      "group_profit",
+      "profit_owners",
+      "total_equity"
+    ],
+    "amount": "-180000.00",
+    "currency": "GBP",
+    "detail": "UK 2310 mapped to 2300 Deferred income instead of 4100 Revenue (map_uk.csv:12), per Himanshu Chauhan on 2026-12-05: \"2310 is money customers paid before the work was done, so the UK still owes it. That's a liability (2300), not revenue (4100). Mapped to revenue it adds 180,000 to revenue and profit.\"; resolves mapping.name_matches_other_group_account",
+    "file": "review/overrides.json",
+    "line": 4,
+    "rule": "override.applied",
+    "sources": [
+      "review/overrides.json:4",
+      "map_uk.csv:12",
+      "tb_uk.csv:12"
+    ]
+  },
+  {
+    "action": "flagged",
+    "affects": [
+      "total_assets",
+      "total_equity"
+    ],
+    "amount": "45000.00",
+    "currency": "GBP",
+    "detail": "UK Accounts receivable (trade): TB 1985000.00 vs 1940000.00, a gap of 45000.00; figures used as booked, for review",
+    "file": "subledger_controls.csv",
+    "line": 4,
+    "rule": "subledger.reconciles",
+    "sources": [
+      "subledger_controls.csv:4",
+      "tb_uk.csv:4"
+    ]
+  },
+  {
+    "action": "flagged",
+    "affects": [
+      "total_equity"
+    ],
+    "amount": "45000.00",
+    "currency": "GBP",
+    "detail": "UK Accounts payable (trade): TB 1210000.00 vs 1165000.00, a gap of 45000.00; figures used as booked, for review",
+    "file": "subledger_controls.csv",
+    "line": 5,
+    "rule": "subledger.reconciles",
+    "sources": [
+      "subledger_controls.csv:5",
+      "tb_uk.csv:9"
+    ]
+  },
+  {
+    "action": "assumed",
+    "affects": [
+      "group_profit",
+      "profit_owners",
+      "total_assets",
+      "total_equity",
+      "sgd_bank_gbp"
+    ],
+    "amount": "23010.00",
+    "currency": "GBP",
+    "detail": "UK 1210 Bank - DBS SGD: SGD 40000.00 carried at 23010.00 GBP; GBP/SGD closing as of 2024-12-31 is missing: not given directly, inverted or as a same-type cross rate. Kept at the booked amount with no retranslation difference in 7300, whose size and sign are unknown; the figures listed are partly unknown",
+    "file": "tb_uk.csv",
+    "line": 3,
+    "rule": "fx.rate_missing",
+    "sources": [
+      "tb_uk.csv:3",
+      "map_uk.csv:3",
+      "group_coa.csv:2"
+    ]
+  },
+  {
+    "action": "assumed",
+    "affects": [
+      "group_profit",
+      "profit_owners",
+      "total_equity"
+    ],
+    "amount": "-11957.88",
+    "currency": "GBP",
+    "detail": "UK 2150 Due to Northwind Inc: USD -629840.00 carried at -490707.72 GBP; at GBP/USD closing as of 2024-12-31 1.2530 it is -502665.60. Difference -11957.88 posted to 2150 and 11957.88 to 7300 (policy 3)",
+    "file": "tb_uk.csv",
+    "line": 10,
+    "rule": "fx.retranslated",
+    "sources": [
+      "tb_uk.csv:10",
+      "map_uk.csv:10",
+      "group_coa.csv:13",
+      "fx_rates.csv:6"
+    ]
+  }
+]

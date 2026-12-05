@@ -1,0 +1,49 @@
+{
+  "currency": "GBP",
+  "period": "2024-01-01 to 2024-12-31",
+  "rounding": {
+    "closing": 0.01
+  },
+  "rows": [
+    {
+      "acquisition": 0.00,
+      "closing": 1250000.00,
+      "component": "Share capital",
+      "opening": 1250000.00,
+      "profit": 0.00,
+      "translation": 0.00
+    },
+    {
+      "acquisition": 0.00,
+      "closing": 15363138.48,
+      "component": "Retained earnings",
+      "opening": 12604747.93,
+      "profit": 2758390.55,
+      "translation": 0.00
+    },
+    {
+      "acquisition": 0.00,
+      "closing": 456296.62,
+      "component": "Translation reserve",
+      "opening": 412350.00,
+      "profit": 0.00,
+      "translation": 43946.62
+    },
+    {
+      "acquisition": 1285958.29,
+      "closing": 1337784.41,
+      "component": "Non-controlling interest",
+      "opening": 0.00,
+      "profit": 73474.98,
+      "translation": -21648.85
+    }
+  ],
+  "total": {
+    "acquisition": 1285958.29,
+    "closing": 18407219.52,
+    "component": "Total equity",
+    "opening": 14267097.93,
+    "profit": 2831865.53,
+    "translation": 22297.77
+  }
+}

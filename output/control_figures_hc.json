@@ -1,0 +1,75 @@
+{
+  "goodwill_closing": 1375815.07,
+  "group_profit": 2831865.53,
+  "group_revenue": 28301607.81,
+  "intercompany_difference": {
+    "causes": [
+      {
+        "amount": 8108.54,
+        "by_invoice": {
+          "INV-US-2291": 8108.54
+        },
+        "cause": "in_transit",
+        "sources": [
+          "intercompany.csv:6",
+          "fx_rates.csv:6"
+        ]
+      },
+      {
+        "amount": 11957.88,
+        "by_invoice": {
+          "INV-US-2201": 896.19,
+          "INV-US-2224": 1192.09,
+          "INV-US-2257": 7895.27,
+          "INV-US-2268": 1974.33
+        },
+        "cause": "payable_not_retranslated",
+        "sources": [
+          "tb_uk.csv:10",
+          "map_uk.csv:10",
+          "group_coa.csv:13",
+          "fx_rates.csv:6"
+        ]
+      }
+    ],
+    "currency": "GBP",
+    "income_expense_residual": {
+      "by_invoice": {
+        "INV-US-2201": -1562.07,
+        "INV-US-2224": -1266.17,
+        "INV-US-2257": 5437.01,
+        "INV-US-2268": -483.93,
+        "INV-US-2291": -158.62
+      },
+      "posted_to": "7300",
+      "rounding": -0.01,
+      "total": 1966.21
+    },
+    "sources": [
+      "tb_us.csv:4",
+      "group_coa.csv:4",
+      "fx_rates.csv:6",
+      "tb_uk.csv:10",
+      "map_uk.csv:10",
+      "group_coa.csv:13",
+      "intercompany.csv:6"
+    ],
+    "total": 20066.42,
+    "unexplained": 0.00
+  },
+  "journals": {
+    "held": 6,
+    "posted": 12,
+    "rejected": 2
+  },
+  "nci_closing": 1337784.41,
+  "profit_nci": 73474.98,
+  "profit_owners": 2758390.55,
+  "sgd_bank_gbp": {
+    "reason": "GBP/SGD closing as of 2024-12-31 is missing: not given directly, inverted or as a same-type cross rate. The UK 1210 Bank - DBS SGD balance (SGD 40000.00) cannot be translated at the closing rate; see issues.json fx.rate_missing (tb_uk.csv:3)",
+    "value": null
+  },
+  "total_assets": 28596245.74,
+  "total_equity": 18407219.52,
+  "translation_reserve_movement": 43946.62
+}

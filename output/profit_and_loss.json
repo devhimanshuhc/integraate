@@ -1,0 +1,67 @@
+{
+  "attributable_to": {
+    "non_controlling_interest": 73474.98,
+    "owners_of_the_parent": 2758390.55
+  },
+  "currency": "GBP",
+  "lines": [
+    {
+      "account": "4100",
+      "amount": 28301607.81,
+      "name": "Revenue"
+    },
+    {
+      "account": "4200",
+      "amount": 0.00,
+      "name": "Intercompany management fee income"
+    },
+    {
+      "account": "5100",
+      "amount": -15216592.61,
+      "name": "Cost of sales"
+    },
+    {
+      "account": "6100",
+      "amount": -5377709.98,
+      "name": "Staff costs"
+    },
+    {
+      "account": "6200",
+      "amount": -789466.86,
+      "name": "Rent and occupancy"
+    },
+    {
+      "account": "6300",
+      "amount": 0.00,
+      "name": "Intercompany management fees"
+    },
+    {
+      "account": "6400",
+      "amount": -989160.73,
+      "name": "Depreciation"
+    },
+    {
+      "account": "6500",
+      "amount": -1759550.53,
+      "name": "Other operating expenses"
+    },
+    {
+      "account": "7100",
+      "amount": -275531.78,
+      "name": "Finance costs"
+    },
+    {
+      "account": "7300",
+      "amount": -9991.67,
+      "name": "Foreign exchange gains and losses"
+    },
+    {
+      "account": "8100",
+      "amount": -1051738.12,
+      "name": "Income tax expense"
+    }
+  ],
+  "period": "2024-01-01 to 2024-12-31",
+  "profit_for_the_year": 2831865.53,
+  "revenue": 28301607.81
+}

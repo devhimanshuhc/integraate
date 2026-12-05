@@ -1,0 +1,122 @@
+{
+  "as_of": "2024-12-31",
+  "assets": {
+    "lines": [
+      {
+        "account": "1100",
+        "amount": 7810225.90,
+        "name": "Cash and cash equivalents"
+      },
+      {
+        "account": "1200",
+        "amount": 6665436.66,
+        "name": "Trade receivables"
+      },
+      {
+        "account": "1250",
+        "amount": 0.00,
+        "name": "Intercompany receivables"
+      },
+      {
+        "account": "1300",
+        "amount": 3218502.18,
+        "name": "Inventory"
+      },
+      {
+        "account": "1400",
+        "amount": 497942.01,
+        "name": "Prepayments"
+      },
+      {
+        "account": "1500",
+        "amount": 13174020.23,
+        "name": "Property, plant and equipment - cost"
+      },
+      {
+        "account": "1510",
+        "amount": -4145696.32,
+        "name": "Property, plant and equipment - accumulated depreciation"
+      },
+      {
+        "account": "1600",
+        "amount": 0.00,
+        "name": "Investments in subsidiaries"
+      },
+      {
+        "account": "1610",
+        "amount": 0.00,
+        "name": "Investments in subsidiaries - India"
+      },
+      {
+        "account": "1700",
+        "amount": 1375815.07,
+        "name": "Goodwill"
+      }
+    ],
+    "rounding": 0.01,
+    "total": 28596245.74
+  },
+  "balances": true,
+  "currency": "GBP",
+  "equity": {
+    "lines": [
+      {
+        "amount": 1250000.00,
+        "name": "Share capital"
+      },
+      {
+        "amount": 15363138.48,
+        "name": "Retained earnings"
+      },
+      {
+        "amount": 456296.62,
+        "name": "Translation reserve"
+      },
+      {
+        "amount": 1337784.41,
+        "name": "Non-controlling interest"
+      }
+    ],
+    "rounding": 0.01,
+    "total": 18407219.52
+  },
+  "liabilities": {
+    "lines": [
+      {
+        "account": "2100",
+        "amount": 4104779.23,
+        "name": "Trade payables"
+      },
+      {
+        "account": "2150",
+        "amount": 0.00,
+        "name": "Intercompany payables"
+      },
+      {
+        "account": "2200",
+        "amount": 919122.76,
+        "name": "Accruals"
+      },
+      {
+        "account": "2300",
+        "amount": 483272.15,
+        "name": "Deferred income"
+      },
+      {
+        "account": "2400",
+        "amount": 770007.16,
+        "name": "Income tax payable"
+      },
+      {
+        "account": "2500",
+        "amount": 3911844.93,
+        "name": "Borrowings"
+      }
+    ],
+    "rounding": -0.01,
+    "total": 10189026.22
+  },
+  "liabilities_and_equity": {
+    "total": 28596245.74
+  }
+}

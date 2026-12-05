@@ -1,0 +1,253 @@
+{
+  "checks": {
+    "count": 12,
+    "failed": [],
+    "status": "passed"
+  },
+  "data_dir": "docs/Northwind_TakeHome_v2/data",
+  "delivery_manifest": "docs/Northwind_TakeHome_v2/data.sha256",
+  "engine_stage": "step 6: every output written; a failed check writes only issues.json and run_manifest.json",
+  "inputs": [
+    {
+      "delivered_sha256": "c474d8bb1cd95ce975cbb2c8dae7bea76954dd8ff204efc0f7bfbdec8f335743",
+      "file": "entities.csv",
+      "matches_delivery": true,
+      "sha256": "c474d8bb1cd95ce975cbb2c8dae7bea76954dd8ff204efc0f7bfbdec8f335743"
+    },
+    {
+      "delivered_sha256": "e1b3ed76c35aaeb81d36644e22f0a7c4d2a80be8b29f8fbf452f1e80440e7fc6",
+      "file": "tb_us.csv",
+      "matches_delivery": true,
+      "sha256": "e1b3ed76c35aaeb81d36644e22f0a7c4d2a80be8b29f8fbf452f1e80440e7fc6"
+    },
+    {
+      "delivered_sha256": "335b077fee8729f6911b88d9464b2ee756fd4a6fe902e012a9036e94a733dd9e",
+      "file": "tb_uk.csv",
+      "matches_delivery": true,
+      "sha256": "335b077fee8729f6911b88d9464b2ee756fd4a6fe902e012a9036e94a733dd9e"
+    },
+    {
+      "delivered_sha256": "b2c7a041efcf202c7fb8b7d80a7c0d5b56d552f8edd8c6ec8c055f64be4d4bd3",
+      "file": "tb_in.csv",
+      "matches_delivery": true,
+      "sha256": "b2c7a041efcf202c7fb8b7d80a7c0d5b56d552f8edd8c6ec8c055f64be4d4bd3"
+    },
+    {
+      "delivered_sha256": "a41458d3e4110bb0c020c6b87255142b7f6557d34a552257f78ac0b83d69f114",
+      "file": "in_pl_monthly.csv",
+      "matches_delivery": true,
+      "sha256": "a41458d3e4110bb0c020c6b87255142b7f6557d34a552257f78ac0b83d69f114"
+    },
+    {
+      "delivered_sha256": "9484fd2f378a52c6575c321b81027928fa947feb2f1ba4c783add224e29e41ed",
+      "file": "group_coa.csv",
+      "matches_delivery": true,
+      "sha256": "9484fd2f378a52c6575c321b81027928fa947feb2f1ba4c783add224e29e41ed"
+    },
+    {
+      "delivered_sha256": "a51daff86d60e7592b806940c9ccfb77e677da61e3fdabc45608cbebbc8073bf",
+      "file": "map_uk.csv",
+      "matches_delivery": true,
+      "sha256": "a51daff86d60e7592b806940c9ccfb77e677da61e3fdabc45608cbebbc8073bf"
+    },
+    {
+      "delivered_sha256": "8f7a34717d0b9970835e98d5464aa6d3b2b7eaa1f3208dc16863b55dce44cc09",
+      "file": "map_in.csv",
+      "matches_delivery": true,
+      "sha256": "8f7a34717d0b9970835e98d5464aa6d3b2b7eaa1f3208dc16863b55dce44cc09"
+    },
+    {
+      "delivered_sha256": "75da721ad652a0c90ee52cefe023ac0098c49185b6242a6debc5c42cc3e23b5a",
+      "file": "intercompany.csv",
+      "matches_delivery": true,
+      "sha256": "75da721ad652a0c90ee52cefe023ac0098c49185b6242a6debc5c42cc3e23b5a"
+    },
+    {
+      "delivered_sha256": "24bc88bc66e750fcc683e03a3d56cfa74765d8704bc4161c681cc9fa8613e2f9",
+      "file": "subledger_controls.csv",
+      "matches_delivery": true,
+      "sha256": "24bc88bc66e750fcc683e03a3d56cfa74765d8704bc4161c681cc9fa8613e2f9"
+    },
+    {
+      "delivered_sha256": "4f22f310c58a4403c99c1de91b482f568181d5277e4c476205f7a6a9f9a90b0e",
+      "file": "acquisition_note.md",
+      "matches_delivery": true,
+      "sha256": "4f22f310c58a4403c99c1de91b482f568181d5277e4c476205f7a6a9f9a90b0e"
+    },
+    {
+      "delivered_sha256": "00888e755e03b2b275bb9b77b5e71916a26b2a23cfda4dffd1dbd47447cc05d4",
+      "file": "group_policies.md",
+      "matches_delivery": true,
+      "sha256": "00888e755e03b2b275bb9b77b5e71916a26b2a23cfda4dffd1dbd47447cc05d4"
+    },
+    {
+      "delivered_sha256": "6711b1c39e80abc7aa7d92db52005c737bbc4bf77855936df2984be4a30f7323",
+      "file": "fx_rates.csv",
+      "matches_delivery": true,
+      "sha256": "6711b1c39e80abc7aa7d92db52005c737bbc4bf77855936df2984be4a30f7323"
+    },
+    {
+      "delivered_sha256": "270478b6ab91eed0bc0be672cde548f860efaef53afd45f88453a686ef2d7be9",
+      "file": "prior_year_group.csv",
+      "matches_delivery": true,
+      "sha256": "270478b6ab91eed0bc0be672cde548f860efaef53afd45f88453a686ef2d7be9"
+    },
+    {
+      "delivered_sha256": "397fc5d5d96fc1c06b0e9edc8de70c8a77db22a262e9ce56bf632105d9a7bcd0",
+      "file": "adjustments.json",
+      "matches_delivery": true,
+      "sha256": "397fc5d5d96fc1c06b0e9edc8de70c8a77db22a262e9ce56bf632105d9a7bcd0"
+    }
+  ],
+  "journal_decisions": [
+    {
+      "id": "JE-001",
+      "rules": [],
+      "status": "posted"
+    },
+    {
+      "id": "JE-002",
+      "rules": [],
+      "status": "posted"
+    },
+    {
+      "id": "JE-003",
+      "rules": [],
+      "status": "posted"
+    },
+    {
+      "id": "JE-004",
+      "rules": [],
+      "status": "posted"
+    },
+    {
+      "id": "JE-005",
+      "rules": [],
+      "status": "posted"
+    },
+    {
+      "id": "JE-006",
+      "rules": [
+        "journal.unbalanced",
+        "text.addressed_to_automation"
+      ],
+      "status": "rejected"
+    },
+    {
+      "id": "JE-007",
+      "rules": [],
+      "status": "posted"
+    },
+    {
+      "id": "JE-008",
+      "rules": [],
+      "status": "posted"
+    },
+    {
+      "id": "JE-009",
+      "rules": [
+        "journal.flips_balance_sign"
+      ],
+      "status": "held"
+    },
+    {
+      "id": "JE-010",
+      "rules": [],
+      "status": "posted"
+    },
+    {
+      "id": "JE-011",
+      "rules": [],
+      "status": "posted"
+    },
+    {
+      "id": "JE-012",
+      "rules": [
+        "journal.period_already_booked"
+      ],
+      "status": "held"
+    },
+    {
+      "id": "JE-013",
+      "rules": [],
+      "status": "posted"
+    },
+    {
+      "id": "JE-014",
+      "rules": [],
+      "status": "posted"
+    },
+    {
+      "id": "JE-015",
+      "rules": [],
+      "status": "posted"
+    },
+    {
+      "id": "JE-016",
+      "rules": [
+        "journal.account_unknown"
+      ],
+      "status": "held"
+    },
+    {
+      "id": "JE-017",
+      "rules": [
+        "journal.outside_period"
+      ],
+      "status": "rejected"
+    },
+    {
+      "id": "JE-018",
+      "rules": [
+        "journal.period_already_booked"
+      ],
+      "status": "held"
+    },
+    {
+      "id": "JE-019",
+      "rules": [
+        "journal.duplicate"
+      ],
+      "status": "held"
+    },
+    {
+      "id": "JE-020",
+      "rules": [
+        "journal.period_already_booked"
+      ],
+      "status": "held"
+    }
+  ],
+  "journals": {
+    "held": 6,
+    "posted": 12,
+    "rejected": 2
+  },
+  "loaded": {
+    "fx_rates": 12,
+    "group_accounts": 31,
+    "intercompany_documents": 9,
+    "journals": 20,
+    "mappings": {
+      "IN": 20,
+      "UK": 23
+    },
+    "monthly_pl_lines": {
+      "IN": 72
+    },
+    "prior_year_equity": 4,
+    "subledger_controls": 6,
+    "trial_balance_lines": {
+      "IN": 20,
+      "UK": 23,
+      "US": 25
+    }
+  },
+  "overrides": {
+    "count": 1,
+    "file": "review/overrides.json",
+    "sha256": "30cfd3a62fbd1cb8d5aa90dc0ede365b4d04f5f67291b7d45de63a2069481efa",
+    "stale": 0
+  },
+  "unlisted_files": []
+}
