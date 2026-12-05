@@ -98,4 +98,4 @@ I redacted only personal email addresses; dead ends and mistakes are left in. Th
 ## What I didn't do
 
 - **No AI assistants in the engine.** The architecture describes three; I built none, because every figure had to be reproducible (`DECISIONS.md`, decision 1).
-- **The transcripts stop at 04:47 on 5 December.** I will re-export them at submission.
+- **The transcripts end at 04:40 PM on 5 December,** just before the commit that added them, so that commit and anything after it is not in them.

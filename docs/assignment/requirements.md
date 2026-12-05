@@ -13,7 +13,7 @@ Status: **Done** · **Partial** · **Open** (not started, or needs the user).
 ## Before submitting
 
 - [x] **Un-ignore `output/`**: done in `801cabd`; two runs were byte-identical before it was committed.
-- [ ] Re-export the sessions into `transcripts/`: the current export stops at 04:47 on 5 Dec, so later sessions are missing. Redact personal email addresses again before committing.
+- [x] Re-export the sessions into `transcripts/`: this session appended up to 04:40 PM on 5 Dec, emails redacted, gitleaks clean.
 - [ ] Rerun from a fresh clone and check `output/` is byte-identical to the committed copy. Done at `801cabd` (all 8 files identical); repeat after the last change.
 - [ ] Email Integraate with the repo link, quoting **NWG-D0BC**.
 
@@ -51,7 +51,7 @@ Status: **Done** · **Partial** · **Open** (not started, or needs the user).
 | 3 | `DECISIONS.md`: 5–7 decisions with options, choice, trade-off, what the AI suggested and whether taken | `DECISIONS.md`: 6 decisions plus 8 points where the policies are silent, each cited from the transcripts | Done |
 | 4 | `VALIDATION.md`: checks coded, figures recomputed independently | `VALIDATION.md`: 4 layers of checks, 13 independently recomputed figures, the 1p investigation, 7 drill tests | Done |
 | 4a | ≥ 3 things the AI got wrong, each with the commit that fixed it | `VALIDATION.md`: 5 on figures and logic, 4 on process, 7 caught before commit; every hash checked against `git log` | Done |
-| 5 | AI transcripts, full and unedited | `transcripts/`: three raw exports and a formatted copy; email addresses redacted | Partial: re-export at submission |
+| 5 | AI transcripts, full and unedited | `transcripts/`: three raw exports and a formatted copy, up to 04:40 PM on 5 Dec; email addresses redacted | Done |
 | 6 | One-page reflection | `docs/reflection.md`, 445 words | Done |
 
 ## §4 Required outputs
@@ -71,7 +71,7 @@ Status: **Done** · **Partial** · **Open** (not started, or needs the user).
 
 | Requirement | Where it is met | Status |
 |---|---|---|
-| Include every session that contributed | `transcripts/` | Partial: re-export at submission |
+| Include every session that contributed | `transcripts/`: all three Entire sessions | Done |
 | Redact secrets and personal data only; keep dead ends | gitleaks scan clean; only email addresses redacted | Done |
 | Responsible for every line and number; explain and change own code | Small modules, a test per rule, `VALIDATION.md` | Ongoing |
 
