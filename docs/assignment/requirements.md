@@ -12,9 +12,9 @@ Status: **Done** · **Partial** · **Open** (not started, or needs the user).
 
 ## Before submitting
 
-- [ ] **Un-ignore `output/`**: delete the `output/` lines from `.gitignore` (lines 60-62), run `pnpm consolidate`, commit `output/`.
-- [ ] Re-export the sessions into `transcripts/`: the current export stops at 05:10 on 5 Dec, so later sessions are missing. Redact personal email addresses again before committing.
-- [ ] Rerun from a fresh clone and check `output/` is byte-identical to the committed copy. Done once by hand on 5 Dec (all 8 files identical); repeat after the last change.
+- [x] **Un-ignore `output/`**: done in `801cabd`; two runs were byte-identical before it was committed.
+- [ ] Re-export the sessions into `transcripts/`: the current export stops at 04:47 on 5 Dec, so later sessions are missing. Redact personal email addresses again before committing.
+- [ ] Rerun from a fresh clone and check `output/` is byte-identical to the committed copy. Done at `801cabd` (all 8 files identical); repeat after the last change.
 - [ ] Email Integraate with the repo link, quoting **NWG-D0BC**.
 
 ## Bundle README
@@ -39,12 +39,12 @@ Status: **Done** · **Partial** · **Open** (not started, or needs the user).
 
 | # | Requirement | Where it is met | Status |
 |---|---|---|---|
-| 1 | Architecture doc, ≤ 6 pages, PDF or Markdown | `docs/architecture.md` | Partial: the first section is written, the other four are one-line outlines |
+| 1 | Architecture doc, ≤ 6 pages, PDF or Markdown | `docs/architecture.md`, about 1,900 words (under 4 pages) | Done |
 | 1a | Agent topology for the full product, and why | `docs/architecture.md`, first section, with the pipeline diagram | Done |
-| 1b | Line between deterministic code and LLM; where the AI earns its place | `docs/architecture.md` | Partial: outline line only |
-| 1c | Failure modes: wrong mappings, imbalances, IC disagreements, missing rates, untrusted text | `docs/architecture.md` | Partial: outline lines only |
-| 1d | Validation and self-correction loop | `docs/architecture.md`; the detail is already in `VALIDATION.md` | Partial: outline line only |
-| 1e | How an auditor traces any figure to source rows | `docs/architecture.md` | Partial: outline line only |
+| 1b | Line between deterministic code and LLM; where the AI earns its place | `docs/architecture.md`, second section: who does what, and why | Done |
+| 1c | Failure modes: wrong mappings, imbalances, IC disagreements, missing rates, untrusted text | `docs/architecture.md`, third section: one real example per mode | Done |
+| 1d | Validation and self-correction loop | `docs/architecture.md`, fourth section: four layers, exit codes, overrides and rerun | Done |
+| 1e | How an auditor traces any figure to source rows | `docs/architecture.md`, fifth section: 7300 9,991.67 traced to `tb_uk.csv:10` and E02 | Done |
 | 2 | Working prototype in Git, consolidates end to end, writes `/output` | `pnpm consolidate` writes 8 files; a fresh clone reproduces them byte for byte | Done |
 | 2a | README with setup and run instructions | `README.md`, written to `docs/WRITING-RULES.md` | Done |
 | 2b | Full commit history, no squash | Small commits on `main`, never squashed | Done |

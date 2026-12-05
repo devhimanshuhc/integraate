@@ -98,6 +98,4 @@ I redacted only personal email addresses; dead ends and mistakes are left in. Th
 ## What I didn't do
 
 - **No AI assistants in the engine.** The architecture describes three; I built none, because every figure had to be reproducible (`DECISIONS.md`, decision 1).
-- **The architecture document is not finished.** Its first section is written; the other four are one-line outlines.
-- **`output/` is not committed yet.** It is ignored while I build (`.gitignore:60-62`), and I will commit it at submission so a rerun can be compared byte for byte.
-- **The transcripts stop at 05:10 on 5 December.** I will re-export them at submission.
+- **The transcripts stop at 04:47 on 5 December.** I will re-export them at submission.
