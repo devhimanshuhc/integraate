@@ -56,7 +56,7 @@ def test_group_code_entities_map_without_a_file() -> None:
     assert all(line.group_account == line.account for line in mapped.lines["US"])
 
 
-def test_override_remaps_and_replaces_the_flag(tmp_path: Path) -> None:
+def test_override_remaps_and_the_finding_stays_listed(tmp_path: Path) -> None:
     overrides = load_overrides(uk_2310_override(tmp_path, "2300")).overrides
     resolver = AccountResolver(INPUTS, mapping_overrides(overrides))
 
@@ -65,7 +65,13 @@ def test_override_remaps_and_replaces_the_flag(tmp_path: Path) -> None:
 
     deferred = next(line for line in mapped.lines["UK"] if line.account == "2310")
     assert deferred.group_account == "2300"
-    assert mapped.issues == ()
+    [finding] = mapped.issues
+    assert (finding.rule, finding.action, str(finding.sources[0])) == (
+        "mapping.name_matches_other_group_account",
+        "assumed",
+        "map_uk.csv:12",
+    )
+    assert "corrected to 2300" in finding.detail
     assert [(i.rule, i.action) for i in applied] == [("override.applied", "assumed")]
     assert "resolves mapping.name_matches_other_group_account" in applied[0].detail
 

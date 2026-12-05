@@ -84,16 +84,31 @@ def name_conflict(
     return other if other is not None and other.code != mapping.group_code else None
 
 
-def conflict_issue(mapping: Mapping, other: GroupAccount, inputs: Inputs) -> Issue:
+def conflict_outcome(override: Override | None) -> tuple[Action, str]:
+    if override is None:
+        return Action.FLAGGED, "used as given, a human may correct it with an override"
+    return Action.ASSUMED, (
+        f"corrected to {override.decision} by {override.reviewer}'s override "
+        f"({override.source}), see override.applied"
+    )
+
+
+def conflict_issue(
+    mapping: Mapping,
+    other: GroupAccount,
+    inputs: Inputs,
+    override: Override | None,
+) -> Issue:
     lines = tb_lines_for(inputs, mapping.entity, mapping.local_code)
     used = inputs.group_accounts.get(mapping.group_code)
     entity = entities_by_id(inputs)[mapping.entity]
     touched = figures_touched(other, entity) | (
         figures_touched(used, entity) if used else set()
     )
+    action, outcome = conflict_outcome(override)
     return Issue(
         rule=NAME_RULE,
-        action=Action.FLAGGED,
+        action=action,
         sources=(
             mapping.source,
             *(s for line in lines for s in line.sources),
@@ -101,7 +116,7 @@ def conflict_issue(mapping: Mapping, other: GroupAccount, inputs: Inputs) -> Iss
         ),
         detail=f'{mapping.entity} {mapping.local_code} "{mapping.local_name}" maps to '
         f"{mapping.group_code} but its name matches group {other.code} "
-        f'"{other.name}"; used as given, a human may correct it with an override',
+        f'"{other.name}"; {outcome}',
         amount=sum((line.amount for line in lines), Decimal(0)),
         currency=lines[0].currency if lines else None,
         affects=ordered(touched),
@@ -113,9 +128,9 @@ def check_mapping_names(inputs: Inputs, resolver: AccountResolver) -> list[Issue
     for entity_mappings in inputs.mappings.values():
         for mapping in entity_mappings:
             other = name_conflict(mapping, inputs.group_accounts)
-            overridden = (mapping.entity, mapping.local_code) in resolver.overrides
-            if other is not None and not overridden:
-                issues.append(conflict_issue(mapping, other, inputs))
+            override = resolver.overrides.get((mapping.entity, mapping.local_code))
+            if other is not None:
+                issues.append(conflict_issue(mapping, other, inputs, override))
     return issues
 
 

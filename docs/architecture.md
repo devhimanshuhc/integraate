@@ -54,7 +54,7 @@ Code does everything that produces a number (parsing, mapping, FX, eliminations,
 
 ## How you handle failure modes: wrong mappings, data that doesn't balance, intercompany disagreements, missing rates, untrusted text inside the data
 
-The engine never corrects data: it blocks, assumes or flags each problem in `output/issues.json` (17 issues on the delivered pack), halts with file and line when an input's layout changes, and leaves corrections to a reviewer.
+The engine never corrects data: it blocks, assumes or flags each problem in `output/issues.json` (18 issues on the delivered pack), halts with file and line when an input's layout changes, and leaves corrections to a reviewer.
 
 ### Wrong mappings
 
