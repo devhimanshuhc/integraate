@@ -99,7 +99,7 @@ def test_non_utf8_file_halts_with_file_and_line(
 def test_no_overrides_runs_on_the_data_as_given(tmp_path: Path) -> None:
     output_dir = tmp_path / "out"
 
-    assert main(["--no-overrides", "--output", str(output_dir)]) == 0
+    assert main(["--no-overrides", "--no-agent", "--output", str(output_dir)]) == 0
     manifest = json.loads((output_dir / "run_manifest.json").read_text())
     rules = [i["rule"] for i in json.loads((output_dir / "issues.json").read_text())]
     assert manifest["overrides"] == {

@@ -1,4 +1,11 @@
 {
+  "agent_decisions": {
+    "applied_through_overrides": 1,
+    "count": 7,
+    "file": "review/agent_decisions.json",
+    "sha256": "65520947033cc49178006f642206c3b83bde1572ec2b8902e65ac7d41b8a9c0f",
+    "stale": 0
+  },
   "checks": {
     "count": 12,
     "failed": [],
@@ -208,7 +215,7 @@
       "rules": [
         "journal.duplicate"
       ],
-      "status": "held"
+      "status": "rejected"
     },
     {
       "id": "JE-020",
@@ -219,9 +226,9 @@
     }
   ],
   "journals": {
-    "held": 6,
+    "held": 5,
     "posted": 12,
-    "rejected": 2
+    "rejected": 3
   },
   "loaded": {
     "fx_rates": 12,

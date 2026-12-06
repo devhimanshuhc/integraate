@@ -165,7 +165,8 @@ def test_run_applies_current_overrides_and_reports_stale_ones(tmp_path: Path) ->
     )
     output_dir = tmp_path / "out"
 
-    assert main(["--overrides", str(path), "--output", str(output_dir)]) == 0
+    args = ["--overrides", str(path), "--no-agent", "--output", str(output_dir)]
+    assert main(args) == 0
 
     issues = json.loads((output_dir / "issues.json").read_text())
     manifest = json.loads((output_dir / "run_manifest.json").read_text())

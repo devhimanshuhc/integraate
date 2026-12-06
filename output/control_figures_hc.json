@@ -58,9 +58,9 @@
     "unexplained": 0.00
   },
   "journals": {
-    "held": 6,
+    "held": 5,
     "posted": 12,
-    "rejected": 2
+    "rejected": 3
   },
   "nci_closing": 1337784.41,
   "profit_nci": 73474.98,

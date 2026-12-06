@@ -36,7 +36,8 @@ def test_control_figures_have_exactly_the_appendix_keys(output: Path) -> None:
     figures = load(output, "control_figures_hc.json")
 
     assert sorted(figures) == sorted(CONTROL_FIGURE_KEYS)
-    assert figures["journals"] == {"posted": 12, "rejected": 2, "held": 6}
+    # JE-019 is rejected by AD-003 in review/agent_decisions.json, approved by a person.
+    assert figures["journals"] == {"posted": 12, "rejected": 3, "held": 5}
 
 
 def test_control_figures_match_the_recomputed_values(output: Path) -> None:
