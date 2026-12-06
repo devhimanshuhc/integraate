@@ -7,6 +7,7 @@
 		"bootstrap": "pnpm install && uv sync --directory apps/server",
 		"consolidate": "uv run --directory apps/server python -m consolidation",
 		"approve": "uv run --directory apps/server python -m review_agent.approve",
+		"eval": "uv run --directory apps/server python -m review_agent.eval_report",
 		"review": "uv run --directory apps/server python -m review_agent",
 		"test": "uv run --directory apps/server pytest",
 		"lint": "uv run --directory apps/server ruff check . && uv run --directory apps/server ruff format --check .",
