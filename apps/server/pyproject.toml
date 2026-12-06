@@ -11,12 +11,19 @@ requires-python = ">=3.12,<3.13"
 dependencies = []
 
 [dependency-groups]
+# Only `pnpm review` imports it; the engine and `pnpm consolidate` never do.
+agent = [
+    "anthropic>=2.17.0",
+]
 dev = [
     "mypy>=1.8.0",
     "pytest>=8.0.0",
     "pytest-cov>=4.1.0",
     "ruff>=0.3.0",
 ]
+
+[tool.uv]
+default-groups = ["dev", "agent"]
 
 [tool.ruff]
 line-length = 88
