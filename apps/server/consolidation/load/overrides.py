@@ -34,6 +34,13 @@ TARGET_FIELDS = {
     "mapping": ("entity", "local_code"),
     "rate": ("base", "quote", "rate_type", "as_of"),
 }
+# The review agent may target journals and mappings, and judge an intercompany
+# document; it never targets a rate.
+AGENT_TARGET_FIELDS = {
+    "journal": TARGET_FIELDS["journal"],
+    "mapping": TARGET_FIELDS["mapping"],
+    "intercompany": ("doc_ref",),
+}
 JOURNAL_DECISIONS = ("post", "hold", "reject")
 OVERRIDE_KEYS = {"target", "decision", "reviewer", "reason", "date"}
 SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -49,7 +56,8 @@ class OverrideTarget:
         return f"{self.kind} {' / '.join(self.key)}"
 
     def to_json(self) -> dict[str, str | None]:
-        fields = dict(zip(TARGET_FIELDS[self.kind], self.key, strict=True))
+        names = {**AGENT_TARGET_FIELDS, **TARGET_FIELDS}[self.kind]
+        fields = dict(zip(names, self.key, strict=True))
         return {"kind": self.kind, **fields, "target_sha256": self.target_sha256}
 
 
@@ -61,6 +69,7 @@ class Override:
     reason: str
     date: date
     source: SourceRef
+    agent_decision: str | None = None
 
 
 @dataclass(frozen=True)
@@ -80,13 +89,13 @@ def text_field(item: dict[str, Any], field: str, where: str) -> str:
     return value
 
 
-def parse_target(raw: Any, where: str) -> OverrideTarget:
+def parse_target(
+    raw: Any, where: str, kinds: dict[str, tuple[str, ...]] = TARGET_FIELDS
+) -> OverrideTarget:
     kind = raw.get("kind") if isinstance(raw, dict) else None
-    if kind not in TARGET_FIELDS:
-        raise InputFormatError(
-            f"{where}: target kind must be one of {list(TARGET_FIELDS)}"
-        )
-    fields = TARGET_FIELDS[kind]
+    if kind not in kinds:
+        raise InputFormatError(f"{where}: target kind must be one of {list(kinds)}")
+    fields = kinds[kind]
     target = require_keys(
         raw, {"kind", "target_sha256", *fields}, set(), f"{where} target"
     )
@@ -180,6 +189,21 @@ def target_content(inputs: Inputs, kind: str, key: tuple[str, ...]) -> Any:
             }
             for m in inputs.mappings.get(entity, ())
             if m.local_code == local_code
+        ]
+    elif kind == "intercompany":
+        found = [
+            {
+                "reporting_entity": d.reporting_entity,
+                "counterparty": d.counterparty,
+                "doc_ref": d.doc_ref,
+                "doc_date": d.doc_date.isoformat(),
+                "doc_currency": d.doc_currency,
+                "doc_amount": str(d.doc_amount),
+                "booked_currency": d.booked_currency,
+                "booked_amount": str(d.booked_amount),
+            }
+            for d in inputs.intercompany
+            if d.doc_ref == key[0]
         ]
     else:
         found = [

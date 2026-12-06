@@ -4,7 +4,9 @@ Order: general rules, then any human override, then a replay in file order that 
 journal which would push a balance-sheet account onto the wrong side of its normal
 balance (journal.flips_balance_sign). Overrides cannot post a journal that is
 unbalanced, names an account that cannot be mapped, or is dated outside the entity's
-in-group window (policy 6: only journals valid for FY2024 are posted).
+in-group window (policy 6: only journals valid for FY2024 are posted). An approved
+review-agent decision is replayed as an override with stricter limits: it also cannot
+post over text addressed to automated tools, and the balance-sign replay still runs.
 """
 
 from dataclasses import dataclass
@@ -22,15 +24,18 @@ from consolidation.journal_rules import (
 from consolidation.load.journals import Journal
 from consolidation.load.overrides import Override
 from consolidation.model import TOLERANCE, Action, Issue, Line, SourceRef
+from consolidation.text_guard import RULE as TEXT_RULE
 
 POSTED, REJECTED, HELD = "posted", "rejected", "held"
 STATUS_OF_DECISION = {"post": POSTED, "hold": HELD, "reject": REJECTED}
+FLIP_RULE = "journal.flips_balance_sign"
 NEVER_POSTABLE = {
     "journal.unbalanced",
     "journal.account_unknown",
     "journal.unknown_entity",
     "journal.outside_period",
 }
+AGENT_CANNOT_CLEAR = frozenset(NEVER_POSTABLE | {TEXT_RULE, FLIP_RULE})
 
 
 @dataclass(frozen=True)
@@ -54,6 +59,12 @@ def status_from(hits: list[RuleHit]) -> str:
     return REJECTED if REJECT in outcomes else HELD if HOLD in outcomes else POSTED
 
 
+def refusal_label(override: Override) -> tuple[str, str]:
+    if override.agent_decision:
+        return "agent.refused", f"agent decision {override.agent_decision}"
+    return "override.refused", "override"
+
+
 def after_override(
     journal: Journal,
     hits: list[RuleHit],
@@ -63,15 +74,17 @@ def after_override(
     status = status_from(hits)
     if override is None:
         return status, None
-    blocking = sorted({hit.rule for hit in hits} & NEVER_POSTABLE)
+    hard_rules = AGENT_CANNOT_CLEAR if override.agent_decision else NEVER_POSTABLE
+    blocking = sorted({hit.rule for hit in hits} & hard_rules)
     if override.decision == "post" and blocking:
+        rule, who = refusal_label(override)
         detail = (
-            f"{journal.journal_id}: override to post "
+            f"{journal.journal_id}: {who} to post "
             f"({override.reviewer}, {override.date}) "
             f"refused because of {', '.join(blocking)}; journal stays {status}"
         )
         return status, Issue(
-            "override.refused",
+            rule,
             Action.FLAGGED,
             (override.source, journal.source),
             detail,
@@ -115,7 +128,7 @@ def sign_flip(
                 f"account ({account.code} {account.name})"
             )
             return RuleHit(
-                "journal.flips_balance_sign",
+                FLIP_RULE,
                 HOLD,
                 (line.source, journal.source),
                 detail,
@@ -216,7 +229,9 @@ def decide_journals(
         )
         override = overrides.get(journal.journal_id)
         status, refused = after_override(journal, hits, override, ctx)
-        if status == POSTED and (override is None or refused is not None):
+        if status == POSTED and (
+            override is None or refused is not None or override.agent_decision
+        ):
             flip = sign_flip(journal, ctx, balances)
             if flip is not None:
                 hits.append(flip)

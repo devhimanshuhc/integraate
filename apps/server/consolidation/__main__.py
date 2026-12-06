@@ -4,6 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from consolidation.load.agent_decisions import DEFAULT_AGENT_DECISIONS
 from consolidation.load.overrides import DEFAULT_OVERRIDES
 from consolidation.model import InputFormatError
 from consolidation.pack import DEFAULT_DATA_DIR, REPO_ROOT, DataPackError
@@ -25,14 +26,34 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         action="store_true",
         help="ignore review/overrides.json and run on the data as given",
     )
+    agent = parser.add_mutually_exclusive_group()
+    agent.add_argument("--agent-decisions", type=Path)
+    agent.add_argument(
+        "--no-agent",
+        action="store_true",
+        help="ignore review/agent_decisions.json; the output then has no agent input",
+    )
     return parser.parse_args(argv)
+
+
+def agent_decisions_path(args: argparse.Namespace) -> Path | None:
+    """The default file is optional; a file named with --agent-decisions is not."""
+    if args.no_agent:
+        return None
+    if args.agent_decisions is not None:
+        return Path(args.agent_decisions)
+    return DEFAULT_AGENT_DECISIONS if DEFAULT_AGENT_DECISIONS.is_file() else None
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     clear_previous_outputs(args.output)
     try:
-        result = run(args.data, None if args.no_overrides else args.overrides)
+        result = run(
+            args.data,
+            None if args.no_overrides else args.overrides,
+            agent_decisions_path(args),
+        )
     except (DataPackError, InputFormatError) as error:
         print(f"HALT: {error}", file=sys.stderr)
         return EXIT_HALTED

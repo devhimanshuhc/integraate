@@ -7,10 +7,9 @@ which code verifies. Rules in AGENT_CANNOT_CLEAR stand whatever the agent says.
 
 from collections.abc import Iterable
 
-from consolidation.journal_decisions import NEVER_POSTABLE
+from consolidation.journal_decisions import AGENT_CANNOT_CLEAR
 from consolidation.mapping import NAME_RULE
 from consolidation.model import Issue
-from consolidation.text_guard import RULE as TEXT_RULE
 
 JOURNAL_JUDGEABLE = frozenset(
     {
@@ -27,9 +26,14 @@ MAPPING_JUDGEABLE = frozenset(
 REASONING_ONLY = frozenset({"ic.booking_rate_outlier"})
 JUDGEABLE = JOURNAL_JUDGEABLE | MAPPING_JUDGEABLE | REASONING_ONLY
 
-AGENT_CANNOT_CLEAR = frozenset(
-    NEVER_POSTABLE | {TEXT_RULE, "journal.flips_balance_sign"}
-)
+__all__ = [
+    "AGENT_CANNOT_CLEAR",
+    "JOURNAL_JUDGEABLE",
+    "JUDGEABLE",
+    "MAPPING_JUDGEABLE",
+    "REASONING_ONLY",
+    "judgeable_issues",
+]
 
 
 def judgeable_issues(issues: Iterable[Issue]) -> list[Issue]:

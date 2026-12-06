@@ -5,6 +5,7 @@ from typing import Any
 from consolidation.accounts import AccountResolver, mapping_overrides
 from consolidation.acquisition import Acquisition, account_for
 from consolidation.acquisition_checks import cross_check
+from consolidation.agent_replay import Replay, replay_agent_decisions
 from consolidation.checks import Check, failed_issue, run_checks
 from consolidation.consolidate import GroupTrialBalance, build_group_tb
 from consolidation.fx import (
@@ -24,6 +25,11 @@ from consolidation.journal_decisions import (
 )
 from consolidation.journal_rules import JournalContext
 from consolidation.load.acquisition_note import parse_acquisition_note
+from consolidation.load.agent_decisions import (
+    NO_AGENT_DECISIONS,
+    LoadedAgentDecisions,
+    load_agent_decisions,
+)
 from consolidation.load.inputs import load_inputs
 from consolidation.load.overrides import (
     NO_OVERRIDES,
@@ -100,22 +106,44 @@ def entity_lines(
     return lines
 
 
-def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
-    """overrides_path None runs without any human overrides (--no-overrides)."""
+def agent_manifest(loaded: LoadedAgentDecisions, replay: Replay) -> dict[str, Any]:
+    if loaded.file is None:
+        return {}
+    return {
+        "agent_decisions": {
+            "file": loaded.file,
+            "sha256": loaded.sha256,
+            "count": len(loaded.decisions),
+            "applied_through_overrides": len(replay.overrides),
+            "stale": sum(i.rule == "agent.stale" for i in replay.issues),
+        }
+    }
+
+
+def run(
+    data_dir: Path, overrides_path: Path | None, agent_path: Path | None = None
+) -> RunResult:
+    """overrides_path None runs without any human overrides (--no-overrides);
+    agent_path None runs without any review-agent decision (--no-agent)."""
     pack = load_pack(data_dir)
     inputs = load_inputs(pack)
     loaded_overrides = (
         NO_OVERRIDES if overrides_path is None else load_overrides(overrides_path)
     )
     current_overrides, stale = split_stale(loaded_overrides, inputs)
+    loaded_agent = (
+        NO_AGENT_DECISIONS if agent_path is None else load_agent_decisions(agent_path)
+    )
+    agent = replay_agent_decisions(loaded_agent, inputs, current_overrides)
+    decided = (*current_overrides, *agent.overrides)
     note = parse_acquisition_note(pack.text("acquisition_note.md"))
-    resolver = AccountResolver(inputs, mapping_overrides(current_overrides))
+    resolver = AccountResolver(inputs, mapping_overrides(decided))
     mapped = map_trial_balances(inputs, resolver)
     context = JournalContext(
         inputs, resolver, {e.entity_id: e for e in inputs.entities}
     )
     journals = decide_journals(
-        inputs.journals.journals, context, journal_overrides(current_overrides)
+        inputs.journals.journals, context, journal_overrides(decided)
     )
     finder = RateFinder(inputs.fx_rates, rate_overrides(current_overrides))
     retranslation = retranslate(mapped.lines, inputs, finder)
@@ -159,7 +187,8 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
             *applied_mapping_overrides(inputs, resolver),
             *applied_rate_overrides(finder),
             *stale,
-            *(unused_issue(o) for o in current_overrides if o not in used),
+            *agent.issues,
+            *(unused_issue(o) for o in decided if o not in used),
         ),
         key=Issue.sort_key,
     )
@@ -183,6 +212,7 @@ def run(data_dir: Path, overrides_path: Path | None) -> RunResult:
             "count": len(loaded_overrides.overrides),
             "stale": len(stale),
         },
+        **agent_manifest(loaded_agent, agent),
     }
     return RunResult(
         run_manifest,
