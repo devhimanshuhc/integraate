@@ -9,7 +9,7 @@
 		"test": "uv run --directory apps/server pytest",
 		"lint": "uv run --directory apps/server ruff check . && uv run --directory apps/server ruff format --check .",
 		"lint:fix": "uv run --directory apps/server ruff check --fix . && uv run --directory apps/server ruff format .",
-		"typecheck": "uv run --directory apps/server mypy consolidation",
+		"typecheck": "uv run --directory apps/server mypy consolidation review_agent",
 		"ready": "pnpm lint:fix && pnpm typecheck",
 		"gitleaks": "node scripts/gitleaks.mjs"
 	},
