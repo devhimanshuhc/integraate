@@ -26,12 +26,16 @@ class Replay:
     issues: tuple[Issue, ...]
 
 
-def moves_figures(decision: AgentDecision) -> bool:
-    if decision.target.kind == "journal":
-        return decision.decision in ("post", "reject")
-    if decision.target.kind == "mapping":
-        return decision.decision not in (KEEP_MAPPING, NO_ACCOUNT_FITS)
+def choice_moves_figures(kind: str, choice: str) -> bool:
+    if kind == "journal":
+        return choice in ("post", "reject")
+    if kind == "mapping":
+        return choice not in (KEEP_MAPPING, NO_ACCOUNT_FITS)
     return False
+
+
+def moves_figures(decision: AgentDecision) -> bool:
+    return choice_moves_figures(decision.target.kind, decision.decision)
 
 
 def as_override(decision: AgentDecision) -> Override:

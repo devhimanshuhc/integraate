@@ -6,6 +6,7 @@
 		"prepare": "lefthook install",
 		"bootstrap": "pnpm install && uv sync --directory apps/server",
 		"consolidate": "uv run --directory apps/server python -m consolidation",
+		"review": "uv run --directory apps/server python -m review_agent",
 		"test": "uv run --directory apps/server pytest",
 		"lint": "uv run --directory apps/server ruff check . && uv run --directory apps/server ruff format --check .",
 		"lint:fix": "uv run --directory apps/server ruff check --fix . && uv run --directory apps/server ruff format .",
