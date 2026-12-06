@@ -50,6 +50,9 @@ apps/web/combined-report.json
 combined-report.json
 .playwright-mcp
 
+# deja session index (local)
+.deja/
+
 # Claude Code local overrides (machine-specific paths)
 .claude/settings.local.json
 
