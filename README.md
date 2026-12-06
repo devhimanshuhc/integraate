@@ -1,6 +1,6 @@
 # Northwind Group consolidation
 
-I built a deterministic Python engine that consolidates the fictional Northwind Group into FY2024 group accounts in GBP, for the Integraate Innovations AI Agentic Engineer take-home (bundle NWG-D0BC). One command reads the 15 input files as delivered, reports the 18 problems it finds, and writes 8 files to `output/`, every figure traced to its source rows. No LLM produces or touches a figure.
+I built a deterministic Python engine that consolidates the fictional Northwind Group into FY2024 group accounts in GBP, for the Integraate Innovations AI Agentic Engineer take-home (bundle NWG-D0BC). One command reads the 15 input files as delivered, reports the 18 problems it finds, and writes 8 files to `output/`, every figure traced to its source rows. A review agent judges the 7 items those rules flag for judgement; code checks every answer, and a decision that moves a figure applies only after I approve it. No LLM produces a figure.
 
 ## Setup and run instructions
 
@@ -24,9 +24,20 @@ Options go straight after the command, for example `pnpm consolidate --no-overri
 | `--data <dir>` | Runs on another copy of the data, for example one you have edited |
 | `--output <dir>` | Writes somewhere other than `output/` |
 | `--overrides <file>` | Reads human decisions from another file (default `review/overrides.json`) |
-| `--no-overrides` | Runs on the data exactly as given |
+| `--no-overrides` | Runs without human overrides |
+| `--agent-decisions <file>` | Replays review-agent decisions from another file (default `review/agent_decisions.json`, used when present) |
+| `--no-agent` | Runs without the review agent's decisions; with `--no-overrides` too, on the data exactly as given |
 
-Two runs on the same inputs give byte-identical files, and a fresh clone reproduces my output byte for byte.
+Two runs on the same inputs give byte-identical files, and a fresh clone reproduces my output byte for byte. `pnpm consolidate` never calls an LLM and needs no API key: it replays the agent's saved decisions.
+
+The review agent has its own commands:
+
+| Command | What it does |
+|---|---|
+| `pnpm review` | Asks the agent about each flagged item and writes `review/agent_decisions.json` and `review/agent_runs/`. Needs `ANTHROPIC_API_KEY` in the environment or in `.env` (gitignored); it never prints the key and stops with a clear message if it is missing. About $0.42 for all 7 items on `claude-opus-5-5`. It won't overwrite an existing record without `--replace` |
+| `pnpm approve AD-003 --show` | Shows a decision, its reasoning and the control figures it would move; writes nothing |
+| `pnpm approve AD-003 --reason "..."` | Records my name, the reason and the date on that decision |
+| `pnpm eval` | Scores the agent against my own answers in `review/eval_expected.json` |
 
 ## Required outputs
 
@@ -37,16 +48,16 @@ Two runs on the same inputs give byte-identical files, and a fresh clone reprodu
 | `eliminations.csv` | Every consolidation entry, E01 to E05, with the source rows it eliminates |
 | `issues.json` | Every problem found: file, line, amount, and whether the engine blocked, assumed or flagged it |
 | `control_figures_hc.json` | The 12 control figures from the PDF appendix |
-| `run_manifest.json` | Extra: input hashes, the overrides used, every journal decision, the check results |
+| `run_manifest.json` | Extra: input hashes, the overrides and agent decisions used, every journal decision, the check results |
 
-Headline figures from `output/control_figures_hc.json`: group revenue 28,301,607.81, group profit 2,831,865.53, total assets 28,596,245.74, total equity 18,407,219.52. `sgd_bank_gbp` is null, because the data has no GBP/SGD closing rate. Journals: 12 posted, 2 rejected, 6 held.
+Headline figures from `output/control_figures_hc.json`: group revenue 28,301,607.81, group profit 2,831,865.53, total assets 28,596,245.74, total equity 18,407,219.52. `sgd_bank_gbp` is null, because the data has no GBP/SGD closing rate. Journals: 12 posted, 3 rejected, 5 held; JE-019 is rejected by the agent's AD-003, which I approved.
 
 ## Deliverables
 
 | # | What the PDF asks for | Where it is |
 |---|---|---|
 | 1 | Architecture document | [`docs/architecture.md`](docs/architecture.md) |
-| 2 | Working prototype in a Git repo | `apps/server/consolidation/` (engine), `apps/server/tests/` (243 tests) |
+| 2 | Working prototype in a Git repo | `apps/server/consolidation/` (engine), `apps/server/review_agent/` (review agent), `apps/server/tests/` (333 tests) |
 | 3 | `DECISIONS.md` | [`DECISIONS.md`](DECISIONS.md) |
 | 4 | `VALIDATION.md` | [`VALIDATION.md`](VALIDATION.md) |
 | 5 | AI tool transcripts | [`transcripts/`](transcripts/), see "Using AI tools" below |
@@ -62,6 +73,8 @@ Supporting documents:
 | [`docs/AI-mistakes.md`](docs/AI-mistakes.md) | My running log of AI mistakes; `VALIDATION.md` is drawn from it |
 | [`docs/assignment/northwind-brief.md`](docs/assignment/northwind-brief.md) | My first reading of the PDF and the data |
 | [`docs/assignment/build-plan.md`](docs/assignment/build-plan.md) | The design I agreed before building: modules, data flow, which rule catches each trap |
+| [`docs/assignment/agent-plan.md`](docs/assignment/agent-plan.md) | The review agent plan: what it may judge, what it can never clear, and the build order |
+| [`review/`](review/) | My overrides, the agent's decisions with a transcript per item, and my answers for the eval |
 | [`docs/assignment/requirements.md`](docs/assignment/requirements.md) | Every PDF requirement, where I meet it, and its status |
 | [`docs/Northwind_TakeHome_v2/`](docs/Northwind_TakeHome_v2/) | The PDF and data pack as delivered; never edited |
 
@@ -78,7 +91,8 @@ uv run --directory apps/server python -m consolidation.load.overrides rate GBP S
 To check the work:
 
 ```bash
-pnpm test           # 243 tests, including independent recomputes and input-change drills
+pnpm test           # 333 tests, including independent recomputes, input-change drills and
+                    # the review agent against replayed responses (no network)
 pnpm lint           # ruff, check only
 pnpm typecheck      # mypy
 pnpm ready          # ruff fix and format, then mypy
@@ -97,5 +111,6 @@ I redacted only personal email addresses; dead ends and mistakes are left in. Th
 
 ## What I didn't do
 
-- **No AI assistants in the engine.** The architecture describes three; I built none, because every figure had to be reproducible (`DECISIONS.md`, decision 1).
-- **The transcripts end at 04:40 PM on 5 December,** just before the commit that added them, so that commit and anything after it is not in them.
+- **No LLM in `pnpm consolidate`.** The review agent runs only in `pnpm review`, and its decisions are replayed, because every figure has to be reproducible (`DECISIONS.md`, decision 1).
+- **No explanation assistant and no discovery pass.** The architecture says why (`docs/architecture.md`, "What I built and what I didn't").
+- **The transcripts end at 04:40 PM on 5 December,** just before the commit that added them, so that commit and the review agent sessions of 6 and 7 December are not in them yet.

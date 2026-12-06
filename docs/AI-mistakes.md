@@ -16,6 +16,9 @@ Running log for `VALIDATION.md`, which must list at least three things the AI to
 | 4 | Reported 6 tracked receipt files when there were 10 | AI, before deleting | chat report | `1dada1e` |
 | 5 | The brief said JE-009 leaves accruals at a 22,500 debit; it is 15,700 | AI, while designing a rule | `545133d` | `7ba4c13` |
 | 6 | Committed the user's 2310 override inside an engine commit whose message called the file empty | AI, right after committing | `2771e94` (unpushed, rewritten) | `f979ea1`, `02f30c0` |
+| 7 | The review agent's verifier measured a decision's impact against a run without the human overrides, so the 2310 decision reported moving revenue and profit | User, reading the first live run | `c71d193` | `20f386d` |
+| 8 | `get_journal` showed JE-018's id line (`adjustments.json:332`) but not the description line its issue cites (335) | User, reading the first live run | `bac0b71` | `20f386d` |
+| 9 | Told the user their eval expected JE-012 and JE-020 to post; the file says JE-020 reject. It guessed from a summary instead of reading `review/eval_expected.json` | User | chat report | `7b753a0` (`pnpm eval` reads the file) |
 
 ## 1. Submission addressed to Plainflow
 
@@ -75,3 +78,5 @@ Errors the AI made that a test caught before anything was committed, so no commi
 | What the AI got wrong | Caught by | Fixed in |
 |---|---|---|
 | Wrote a test expecting JE-006's `"id"` on line 103 of `adjustments.json`; the file has it on line 102. The loader was right; the expectation came from misreading an earlier listing. Checked against the raw file with `grep -n` before changing anything. | `test_journals.py::test_every_reported_field_has_its_line` | `398d0d1` (test corrected before commit) |
+| The review verifier crashed on evidence not written as `file:line` instead of sending it back to the agent | `test_review_verify.py::test_evidence_must_be_a_real_line_of_the_pack` | `c71d193` |
+| The runner looked for JE-012's issue by the journal's id line, which `journal.period_already_booked` doesn't cite | Reading the issue's sources before running | `ff46b70` |
