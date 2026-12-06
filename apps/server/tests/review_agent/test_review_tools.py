@@ -37,7 +37,7 @@ def cited_sources(value: Any) -> list[str]:
     if isinstance(value, dict):
         found = []
         for key, item in value.items():
-            if key == "source":
+            if key == "source" or (key.endswith("_source") and item is not None):
                 found.append(item)
             elif key == "sources":
                 found.extend(item)
@@ -105,6 +105,20 @@ def test_bad_calls_are_error_results(name: str, args: Any, message: str) -> None
     assert message in text
 
 
-def test_context_is_the_data_as_delivered() -> None:
-    assert CONTEXT.baseline.run_manifest["overrides"]["file"] is None
+def test_context_is_the_current_run_with_human_overrides() -> None:
+    assert CONTEXT.baseline.run_manifest["overrides"]["file"] == "review/overrides.json"
     assert "agent_decisions" not in CONTEXT.baseline.run_manifest
+    assert ("mapping", ("UK", "2310")) in CONTEXT.human_targets
+
+
+def test_every_line_an_issue_cites_for_a_journal_shows_in_get_journal() -> None:
+    issue = next(
+        i
+        for i in CONTEXT.issues
+        if i.rule == "journal.period_already_booked" and i.detail.startswith("JE-018")
+    )
+    shown = set(cited_sources(call("get_journal", {"journal_id": "JE-018"})))
+    adjustments = {str(s) for s in issue.sources if s.file == "adjustments.json"}
+
+    assert "adjustments.json:335" in adjustments
+    assert adjustments <= shown

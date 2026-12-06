@@ -263,7 +263,12 @@ def test_named_agent_file_that_is_missing_halts(tmp_path: Path) -> None:
     assert code == EXIT_HALTED
 
 
-def test_no_agent_gives_the_output_of_a_run_without_a_file(tmp_path: Path) -> None:
+def test_no_agent_gives_the_output_of_a_run_without_a_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "consolidation.__main__.DEFAULT_AGENT_DECISIONS", tmp_path / "missing.json"
+    )
     approved = decision(target("journal", "JE-012"), BOOKED, "post", APPROVAL)
     agent_path = agent_file(tmp_path / "agent.json", [approved])
     default, no_agent, with_agent = (tmp_path / n for n in ("a", "b", "c"))

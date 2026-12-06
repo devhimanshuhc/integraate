@@ -26,6 +26,13 @@ class Outcome:
     def attempts(self) -> int:
         return len(self.failures) + (self.answer is not None)
 
+    @property
+    def superseded(self) -> bool:
+        """A human override already decides this target, so the decision never
+        applies and there is nothing to approve."""
+        target = self.item.target
+        return (target.kind, target.key) in self.conversation.ctx.human_targets
+
 
 def retry_message(problems: tuple[str, ...]) -> str:
     listed = "\n".join(f"- {p}" for p in problems)

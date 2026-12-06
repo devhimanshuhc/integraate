@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from consolidation.load.agent_decisions import DEFAULT_AGENT_DECISIONS
+from consolidation.load.overrides import DEFAULT_OVERRIDES
 from consolidation.pack import DEFAULT_DATA_DIR
 from review_agent.items import review_items
 from review_agent.record import summary, write_record
@@ -33,6 +34,9 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="review")
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA_DIR)
     parser.add_argument("--decisions", type=Path, default=DEFAULT_AGENT_DECISIONS)
+    overrides = parser.add_mutually_exclusive_group()
+    overrides.add_argument("--overrides", type=Path, default=DEFAULT_OVERRIDES)
+    overrides.add_argument("--no-overrides", action="store_true")
     parser.add_argument("--model", default=Settings.model)
     parser.add_argument("--effort", default=Settings.effort)
     parser.add_argument(
@@ -64,7 +68,7 @@ def main(
         except MissingApiKeyError as error:
             print(error, file=sys.stderr)
             return EXIT_REFUSED
-    ctx = load_context(args.data)
+    ctx = load_context(args.data, None if args.no_overrides else args.overrides)
     items = [
         item
         for item in review_items(ctx)

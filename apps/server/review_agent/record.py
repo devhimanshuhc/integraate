@@ -6,6 +6,7 @@ ended without a decision, so the record shows what the agent saw and said.
 """
 
 import json
+import textwrap
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,7 @@ from review_agent.review import Outcome
 
 # Claude Opus 5.5 list prices in USD per million tokens, for the run summary only.
 PRICE_PER_MILLION = {"input": 4.00, "output": 20.00}
+SUMMARY_WIDTH = 78
 
 
 def decision_id(index: int) -> str:
@@ -50,7 +52,8 @@ def decision_entry(
             "prompt_sha256": prompt_sha256(outcome.item),
             "attempts": outcome.attempts,
             "figures_moved": list(outcome.figures_moved),
-            "needs_approval": needs_approval(outcome),
+            "needs_approval": needs_approval(outcome) and not outcome.superseded,
+            "superseded_by_override": outcome.superseded,
             "transcript": transcript,
         },
     }
@@ -102,26 +105,49 @@ def tokens(outcomes: list[Outcome]) -> dict[str, int]:
     }
 
 
-def outcome_line(outcome: Outcome, index: int) -> str:
+def status(outcome: Outcome) -> str:
+    if outcome.superseded:
+        return "your override already decides this; nothing to approve"
+    if needs_approval(outcome):
+        return "needs your approval (pnpm approve)"
+    return "applies without approval"
+
+
+def wrapped(label: str, text: str) -> list[str]:
+    return textwrap.wrap(
+        text,
+        SUMMARY_WIDTH,
+        initial_indent=f"  {label}: ",
+        subsequent_indent=" " * (len(label) + 4),
+        break_on_hyphens=False,
+    )
+
+
+def outcome_lines(outcome: Outcome, index: int) -> list[str]:
+    """Short lines, so a terminal never wraps one and glues two words together."""
     head = f"{decision_id(index)} {outcome.item.target.describe()}"
     answer = outcome.answer
     if answer is None:
-        return f"{head}: no decision ({outcome.failures[-1]})"
-    status = "needs your approval" if needs_approval(outcome) else "applies"
-    moved = ", ".join(outcome.figures_moved) or "no figure"
-    return (
-        f"{head}: {answer.decision} ({answer.confidence}, "
-        f"{outcome.attempts} attempt(s)); {status}; moves {moved}"
-    )
+        return [head, *wrapped("no decision", outcome.failures[-1])]
+    tries = f"{outcome.attempts} attempt{'s' if outcome.attempts > 1 else ''}"
+    return [
+        head,
+        *wrapped("decision", f"{answer.decision} ({answer.confidence}, {tries})"),
+        *wrapped("status", status(outcome)),
+        *wrapped("moves", ", ".join(outcome.figures_moved) or "no figure"),
+    ]
 
 
 def summary(outcomes: list[Outcome]) -> str:
     used = tokens(outcomes)
     cost = sum(used[k] * PRICE_PER_MILLION[k] for k in used) / 1_000_000
-    return "\n".join(
-        [
-            *(outcome_line(o, i) for i, o in enumerate(outcomes, start=1)),
-            f"tokens: {used['input']} in, {used['output']} out; "
-            f"about ${cost:.2f} at list price",
-        ]
+    lines = [
+        line
+        for index, outcome in enumerate(outcomes, start=1)
+        for line in outcome_lines(outcome, index)
+    ]
+    lines += wrapped(
+        "tokens",
+        f"{used['input']} in, {used['output']} out, about ${cost:.2f} at list price",
     )
+    return "\n".join(lines)

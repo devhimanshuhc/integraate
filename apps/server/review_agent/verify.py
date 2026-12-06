@@ -76,7 +76,7 @@ def replay_with(ctx: ReviewContext, item: ReviewItem, answer: Answer) -> RunResu
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "agent_decisions.json"
         path.write_text(json.dumps({"decisions": [entry]}, indent=2))
-        return run(ctx.data_dir, None, path)
+        return run(ctx.data_dir, ctx.overrides_path, path)
 
 
 def journal_status(result: RunResult, journal_id: str) -> str:

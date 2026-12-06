@@ -1,9 +1,10 @@
 """Read-only tools the review agent may call. None of them writes anything.
 
-Each tool wraps existing engine loaders and returns JSON text. Every row carries its
-source as file:line, and every free-text value copied from the data pack is wrapped in
-<untrusted_data> tags with angle brackets escaped, so data can never close the tag and
-pose as an instruction.
+Each tool wraps existing engine loaders and returns JSON text. Every value carries the
+line it was read from, as the engine's issues do: a journal's id line, and its
+description, preparer, memo and amount lines each as their own file:line. Every
+free-text value copied from the data pack is wrapped in <untrusted_data> tags with
+angle brackets escaped, so data can never close the tag and pose as an instruction.
 """
 
 import json
@@ -13,31 +14,52 @@ from pathlib import Path
 from typing import Any
 
 from consolidation.load.inputs import Inputs, load_inputs
+from consolidation.load.overrides import (
+    DEFAULT_OVERRIDES,
+    NO_OVERRIDES,
+    load_overrides,
+    split_stale,
+)
 from consolidation.model import Issue, SourceRef
 from consolidation.pack import LoadedPack, load_pack
 from consolidation.pipeline import RunResult, run
 
 POLICIES_FILE = "group_policies.md"
+Target = tuple[str, tuple[str, ...]]
 
 
 @dataclass(frozen=True)
 class ReviewContext:
-    """The data as delivered: no human override and no agent decision applied, so
-    the agent judges what the code rules detected, not what a person already chose."""
+    """The real current run: the data with the human overrides applied and no agent
+    decision, so the impact of a decision is measured against what is published now."""
 
     data_dir: Path
+    overrides_path: Path | None
     pack: LoadedPack
     inputs: Inputs
     baseline: RunResult
+    human_targets: frozenset[Target]
 
     @property
     def issues(self) -> tuple[Issue, ...]:
         return self.baseline.issues
 
 
-def load_context(data_dir: Path) -> ReviewContext:
+def load_context(
+    data_dir: Path, overrides_path: Path | None = DEFAULT_OVERRIDES
+) -> ReviewContext:
     pack = load_pack(data_dir)
-    return ReviewContext(data_dir, pack, load_inputs(pack), run(data_dir, None))
+    inputs = load_inputs(pack)
+    loaded = NO_OVERRIDES if overrides_path is None else load_overrides(overrides_path)
+    current, _ = split_stale(loaded, inputs)
+    return ReviewContext(
+        data_dir,
+        overrides_path,
+        pack,
+        inputs,
+        run(data_dir, overrides_path),
+        frozenset((o.target.kind, o.target.key) for o in current),
+    )
 
 
 @dataclass(frozen=True)
@@ -78,7 +100,9 @@ def journal(ctx: ReviewContext, args: dict[str, str]) -> Any:
             "entity": j.entity,
             "date": j.date.isoformat(),
             "description": untrusted(j.description),
+            "description_source": ref(j.description_source),
             "prepared_by": untrusted(j.prepared_by),
+            "prepared_by_source": ref(j.prepared_by_source),
             "source": ref(j.source),
             "lines": [
                 {
@@ -86,6 +110,9 @@ def journal(ctx: ReviewContext, args: dict[str, str]) -> Any:
                     "debit": str(line.debit),
                     "credit": str(line.credit),
                     "memo": None if line.memo is None else untrusted(line.memo),
+                    "memo_source": None
+                    if line.memo_source is None
+                    else ref(line.memo_source),
                     "source": ref(line.source),
                 }
                 for line in j.lines
