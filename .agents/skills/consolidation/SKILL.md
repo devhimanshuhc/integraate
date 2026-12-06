@@ -20,8 +20,8 @@ The engine is the package `apps/server/consolidation/`, run with `pnpm consolida
 - **Human decisions live in `review/overrides.json`** (reviewer, reason, ISO date, `target_sha256`). Never write an override in the user's name. Get a target block with `uv run --directory apps/server python -m consolidation.load.overrides <kind> <key...>`; an override no rule uses is flagged `override.unused`. Applied overrides are logged as `assumed`; stale ones (content changed) are ignored and flagged. Overrides never bypass a check or a format error.
 - **A failed invariant check writes only `issues.json` and `run_manifest.json`** and exits 1. Our own output files from earlier runs are deleted first, by exact name.
 - **Partly unknown figures stay numbers when only part is missing.** Report the figure, and list every affected control-figure key in the issue's `affects`, saying how the missing part was treated.
-- **No LLM in the engine.** See `docs/assignment/build-plan.md` for the agreed design and decisions.
-- **Deterministic.** Same inputs give byte-identical outputs. No LLM, clock, randomness or network on the path that produces figures. Sort output rows.
+- **No LLM on the `pnpm consolidate` path.** The engine and the replay of `review/agent_decisions.json` use the standard library only. The review agent runs offline through `pnpm review`; see `docs/assignment/agent-plan.md`, which extends `docs/assignment/build-plan.md`.
+- **Deterministic.** Same inputs, overrides and agent-decision file give byte-identical outputs. No LLM, clock, randomness or network on the path that produces figures. Sort output rows. `--no-agent` reproduces the output without any agent decision.
 
 ## Numbers
 
@@ -67,7 +67,15 @@ Each check that fails becomes an issue; it never crashes silently or patches the
 
 ## Where the LLM may appear
 
-Only as a **suggestion** step behind these checks (mapping proposals, duplicate/double-count hints, plain-English issue text), never on the figure path. Anything it suggests is held for human approval and recorded as such.
+Code detects, the agent judges, code calculates. The agent never produces a number.
+
+- **The agent may judge only items a judgeable rule flagged:** `journal.period_already_booked`, `journal.duplicate`, `journal.possible_duplicate`, `mapping.name_matches_other_group_account`, a mapping proposal for an unmapped account, and `ic.booking_rate_outlier` (reasoning only). Its decision comes from a closed list per kind; a group code is picked from `group_coa.csv`.
+- **The agent can never clear** `journal.unbalanced`, `journal.outside_period`, `journal.unknown_entity`, `journal.account_unknown`, `journal.flips_balance_sign` or `text.addressed_to_automation`, and never touches rates, translation, eliminations, goodwill, NCI, tolerances or checks. Code refuses any decision that tries.
+- **Its tools are read-only** and wrap existing code. Data text reaches the prompt only inside `<untrusted_data>` tags.
+- **Code verifies every decision** (schema, evidence lines exist, target hash, the rules above), then reruns the pipeline on a copy and records which control figures move.
+- **A decision that moves a control figure, and every mapping change, applies only after a named person approves it.** Only "confirm hold" and reasoning-only decisions apply without approval. Never write an approval in the user's name.
+- **Precedence:** human override > applied agent decision > rule default. A detector's issue stays in `issues.json` beside the `agent.decision` issue.
+- Never remove or weaken a code rule to make room for the agent.
 
 ## Testing
 
