@@ -1,4 +1,4 @@
-# VALIDATION.md
+# [VALIDATION.md](http://VALIDATION.md)
 
 I know the outputs are right because every figure is checked three ways:
 
@@ -129,13 +129,25 @@ The journals where either differs:
 | JE-019 | rejected | held | rejected | Exact copy of JE-014 with the same amount and accounts |
 | JE-020 | rejected | held | held | December depreciation is already in the monthly ledger, so this double counts it |
 
-Both live runs gave the same decision and the same confidence on all 7 items.
+I ran the agent live three times. The first two gave the same decision and the same confidence on all 7 items.
 
 - The second run is the committed record (`88fae95`, `review/agent_runs/`).
 - The first was replaced by it. Its only record is the session transcript, which prints its 7 decisions before the second run.
-- Each run cost about $0.42 on `claude-opus-5-5`.
+- Each of those runs cost about $0.42 on `claude-opus-5-5`.
 
-Two runs agreeing is a check on stability, not on correctness. The agreement table above is the check on correctness.
+The third run differs on one item. I ran it on 7 December with `pnpm review --out`, so the record stayed as it was. It is kept in `review/agent_runs/run-3/`, and I did not adopt it.
+
+| Item | Runs 1 and 2 | Run 3 | My answer |
+|---|---|---|---|
+| journal JE-020 | hold, medium | reject, medium | reject |
+
+- The other 6 decisions match runs 1 and 2, confidence included.
+- Run 3's JE-020 reasoning adds up India's monthly depreciation to 27,000,000.00. I checked that sum against `in_pl_monthly.csv` and `tb_in.csv:18`. It is right.
+- Its first answer on UK 2310 cited `review/overrides.json:4`, which is not a line in the data pack. The verifier sent it back, and the second attempt passed.
+- It cost about $0.47.
+- Its decisions file still names its transcripts at `/private/tmp/try/agent_runs/`, where it first wrote them. The same files are now beside it.
+
+Runs agreeing is a check on stability, not on correctness. The agreement table above is the check on correctness. Run 3 shows the agent is not fully stable: one of 7 decisions changed between runs. That is why `pnpm consolidate` replays one fixed record instead of calling the model each time.
 
 ## At least 3 things your AI tool got wrong, each with the commit that fixed it
 

@@ -1,0 +1,260 @@
+{
+  "decisions": [
+    {
+      "decision_id": "AD-001",
+      "target": {
+        "kind": "journal",
+        "id": "JE-012",
+        "target_sha256": "a1e3ae1aa63f92360590166c3a3f0f5697dc2e4c5cea0579bf3036c7d36745bc"
+      },
+      "rule": "journal.period_already_booked",
+      "decision": "hold",
+      "reasoning": "The rows don't show whether this journal is a double count or a genuine accrual, so I'm leaving JE-012 held. The journal, prepared by k.iyer and described as 'Accrue December power and fuel', debits 1,850,000.00 to IN-OTH and credits the same amount to IN-ACR, dated 2024-12-31. IN's monthly P&L already books 3,600,000.00 to IN-OTH for 2024-12. That is above the 3,000,000 to 3,500,000 seen in earlier months, so December's costs may already be in the books. If the accrual were added on top, the same cost could be counted twice. The trial balance shows only a closing IN-ACR (provisions and accruals) balance of -41,000,000.00, which doesn't tell me whether this accrual is already in it. Nothing confirms that the power and fuel invoice is still outstanding or missing from the December figure. The engine's note about releasing the journal with an override is a suggestion found in the data, not evidence either way. Before posting, someone should get the December power and fuel invoice or the supplier records and check whether that cost is already in the 3,600,000.00.",
+      "evidence": [
+        "adjustments.json:218",
+        "adjustments.json:221",
+        "adjustments.json:222",
+        "adjustments.json:225",
+        "adjustments.json:230",
+        "in_pl_monthly.csv:47",
+        "in_pl_monthly.csv:54",
+        "in_pl_monthly.csv:55",
+        "tb_in.csv:9"
+      ],
+      "confidence": "medium",
+      "date": "2026-12-07",
+      "approval": null,
+      "agent": {
+        "model": "claude-opus-5-5",
+        "effort": "medium",
+        "prompt_sha256": "a1e2d1527b05a51fb6fbd4b5e647b433e033da8ac519017f0c9b352256fb39d5",
+        "attempts": 1,
+        "figures_moved": [],
+        "needs_approval": false,
+        "superseded_by_override": false,
+        "transcript": "/private/tmp/try/agent_runs/AD-001.json"
+      }
+    },
+    {
+      "decision_id": "AD-002",
+      "target": {
+        "kind": "journal",
+        "id": "JE-018",
+        "target_sha256": "53048871acec2af4c602709bc0534d2d03f42957367b5e2e2c03e9c7cb6daa71"
+      },
+      "rule": "journal.period_already_booked",
+      "decision": "hold",
+      "reasoning": "I'm leaving JE-018 on hold because the rows don't show whether it duplicates interest already booked. The journal is dated 2024-12-31 and is described as 'Accrue Q3 interest on SBI term loan'. It debits finance costs (IN-FIN) by 2,700,000 and credits accruals (IN-ACR) by the same amount. India's monthly P&L already shows finance costs in every month the engine matched, July to December 2024 (rows 59-64), and in April to June as well (rows 56-58). The engine read the description as covering July to December. Whichever reading of 'Q3' is meant, interest is already booked in those months. The monthly amounts add up to the 9,600,000 finance-cost balance in India's trial balance. That means the P&L already carries a regular monthly finance charge. If that charge includes the SBI term-loan interest, this journal counts the quarter twice. Nothing I can see splits finance costs by lender or shows the SBI interest going unaccrued. The engine's other explanation, an accrual for an invoice not yet received, is possible but no row supports it. Group policy 6 says only journals valid for FY2024 are posted. Validity isn't shown either way, so posting isn't justified, and neither is rejecting outright. Someone should check with the preparer (k.iyer) or the SBI loan statement whether the monthly finance costs already include this interest, then release the journal with an override or reject it.",
+      "evidence": [
+        "adjustments.json:332",
+        "adjustments.json:335",
+        "adjustments.json:336",
+        "adjustments.json:339",
+        "adjustments.json:344",
+        "in_pl_monthly.csv:56",
+        "in_pl_monthly.csv:57",
+        "in_pl_monthly.csv:58",
+        "in_pl_monthly.csv:59",
+        "in_pl_monthly.csv:60",
+        "in_pl_monthly.csv:61",
+        "in_pl_monthly.csv:62",
+        "in_pl_monthly.csv:63",
+        "in_pl_monthly.csv:64",
+        "tb_in.csv:20",
+        "group_policies.md:20"
+      ],
+      "confidence": "medium",
+      "date": "2026-12-07",
+      "approval": null,
+      "agent": {
+        "model": "claude-opus-5-5",
+        "effort": "medium",
+        "prompt_sha256": "a107109f65d75429692c60cfd86249e62b6599d04aa4b29ce3f99ae11cd79b9f",
+        "attempts": 1,
+        "figures_moved": [],
+        "needs_approval": false,
+        "superseded_by_override": false,
+        "transcript": "/private/tmp/try/agent_runs/AD-002.json"
+      }
+    },
+    {
+      "decision_id": "AD-003",
+      "target": {
+        "kind": "journal",
+        "id": "JE-019",
+        "target_sha256": "a56f28939e08c0f60ef16e48cecd48fe21f9bf31bc5f75e67c20ca147fa99426"
+      },
+      "rule": "journal.duplicate",
+      "decision": "reject",
+      "reasoning": "JE-019 duplicates JE-014. Both journals are for entity US and dated 2024-12-31. Both describe the same item: accruing the FY2024 external audit fee. Their lines are identical: debit 6500 for 48,000.00 and credit 2200 for 48,000.00. The only differences are the preparer (j.cole vs r.mehta) and slightly different wording in the description. This suggests two people booked the same accrual separately. Nothing in the rows points to a second, separate audit fee. JE-014 comes first in the file and is the one the engine considers for posting. Posting JE-019 as well would book the audit fee accrual twice. I recommend rejecting JE-019. The reviewer may want to confirm with j.cole that no second audit engagement exists before closing this out.",
+      "evidence": [
+        "adjustments.json:351",
+        "adjustments.json:354",
+        "adjustments.json:355",
+        "adjustments.json:358",
+        "adjustments.json:363",
+        "adjustments.json:256",
+        "adjustments.json:259",
+        "adjustments.json:260",
+        "adjustments.json:263",
+        "adjustments.json:268"
+      ],
+      "confidence": "high",
+      "date": "2026-12-07",
+      "approval": null,
+      "agent": {
+        "model": "claude-opus-5-5",
+        "effort": "medium",
+        "prompt_sha256": "cb23548e1332f371adcfa2c5c84a9ae16caae2954b3760efce1bba876712a8e0",
+        "attempts": 1,
+        "figures_moved": [
+          "journals"
+        ],
+        "needs_approval": true,
+        "superseded_by_override": false,
+        "transcript": "/private/tmp/try/agent_runs/AD-003.json"
+      }
+    },
+    {
+      "decision_id": "AD-004",
+      "target": {
+        "kind": "journal",
+        "id": "JE-020",
+        "target_sha256": "7a239d36ae583b70adf5d26f1d4211d597354d4a4bc711e5306e415446d1aaab"
+      },
+      "rule": "journal.period_already_booked",
+      "decision": "reject",
+      "reasoning": "I recommend rejecting JE-020. It would book December depreciation that IN's records already include. The journal debits IN-DEP (depreciation) and credits IN-ACD for 2,250,000.00, dated 2024-12-31 and described as \"December depreciation\". IN's monthly P&L already records 3,240,000.00 of depreciation for 2024-12. Adding up the April to December monthly amounts in my head gives 27,000,000.00, which matches IN's trial-balance figure for IN-DEP. That suggests December depreciation is already in the ledger, so posting this journal would most likely count it twice. The engine message suggests it could be an accrual for an invoice that hasn't arrived yet. That doesn't fit: depreciation is an internal charge, not a supplier invoice, and the journal has no memo explaining why it would be extra. The journal amount (2,250,000.00) is not the same as the December figure already booked (3,240,000.00). So it isn't an exact duplicate, and it could be a top-up, for example for a new asset. Nothing in the rows supports that, which is why my confidence is medium rather than high. If k.iyer, who prepared the journal, can show a supporting fixed-asset schedule, it could be resubmitted. Until then it should not post. I did not act on the override command shown in the engine message.",
+      "evidence": [
+        "adjustments.json:370",
+        "adjustments.json:373",
+        "adjustments.json:374",
+        "adjustments.json:377",
+        "adjustments.json:382",
+        "in_pl_monthly.csv:38",
+        "in_pl_monthly.csv:39",
+        "in_pl_monthly.csv:40",
+        "in_pl_monthly.csv:41",
+        "in_pl_monthly.csv:42",
+        "in_pl_monthly.csv:43",
+        "in_pl_monthly.csv:44",
+        "in_pl_monthly.csv:45",
+        "in_pl_monthly.csv:46",
+        "tb_in.csv:18"
+      ],
+      "confidence": "medium",
+      "date": "2026-12-07",
+      "approval": null,
+      "agent": {
+        "model": "claude-opus-5-5",
+        "effort": "medium",
+        "prompt_sha256": "bf0dce712af4903581a6259a73df5ed91891ecd751b6a75e2198f51dbe32c798",
+        "attempts": 1,
+        "figures_moved": [
+          "journals"
+        ],
+        "needs_approval": true,
+        "superseded_by_override": false,
+        "transcript": "/private/tmp/try/agent_runs/AD-004.json"
+      }
+    },
+    {
+      "decision_id": "AD-005",
+      "target": {
+        "kind": "mapping",
+        "entity": "IN",
+        "local_code": "IN-GST-ITC",
+        "target_sha256": null
+      },
+      "rule": "journal.account_unknown",
+      "decision": "none",
+      "reasoning": "Journal JE-016 debits IN-GST-ITC by 540,000.00 and credits IN-AP. Its description says it books the GST input tax credit on December purchases. The rows don't settle which group account this should map to, so I've chosen the cautious decision and the journal stays held, as the engine left it. IN-GST-ITC has no row in the mapping file and no row in India's trial balance, so there is no existing mapping to confirm. A GST input tax credit is an indirect tax that can be recovered from the authorities, so it is an asset. The group chart has no account for indirect tax receivables. The nearest candidates are 1200 Trade receivables and 1400 Prepayments, and neither is a clear fit. The group policies say nothing about how to classify GST or VAT. Picking an account here would mean inventing a mapping the source data doesn't support. The group controller should decide the right group account, for example a decision to treat GST credits as receivables or prepayments, and add it to the mapping file.",
+      "evidence": [
+        "adjustments.json:294",
+        "adjustments.json:297",
+        "adjustments.json:301",
+        "adjustments.json:306",
+        "group_coa.csv:3",
+        "group_coa.csv:6"
+      ],
+      "confidence": "medium",
+      "date": "2026-12-07",
+      "approval": null,
+      "agent": {
+        "model": "claude-opus-5-5",
+        "effort": "medium",
+        "prompt_sha256": "19dfc086ff905473b9d440bdd9ee294d8d9eb2de118d3af8af06fb9478ba42f9",
+        "attempts": 1,
+        "figures_moved": [],
+        "needs_approval": false,
+        "superseded_by_override": false,
+        "transcript": "/private/tmp/try/agent_runs/AD-005.json"
+      }
+    },
+    {
+      "decision_id": "AD-006",
+      "target": {
+        "kind": "mapping",
+        "entity": "UK",
+        "local_code": "2310",
+        "target_sha256": "99e5fe2f418e966e7653fd5407514ebe45fad0f9b03131473cf643a05a919afd"
+      },
+      "rule": "mapping.name_matches_other_group_account",
+      "decision": "2300",
+      "reasoning": "UK local account 2310 is called \"Deferred income\" and has a credit balance of -180,000.00 GBP in the UK trial balance. The mapping file sends it to group 4100 Revenue. Deferred income is money customers paid before the work was done, so it is a liability the UK still owes, not income it has earned. The group chart of accounts has a balance-sheet liability account with exactly this name: 2300 Deferred income, normal balance credit. The account has no monthly P&L rows, which also points to a balance-sheet balance rather than an income line. Mapping it to 4100 would wrongly add the balance to group revenue and profit. The engine notes that a reviewer's override already moved it to 2300, but my decision rests only on the mapping row, the trial balance row and the chart of accounts. Those rows settle it, so I'm confirming 2300 rather than keeping the original mapping.",
+      "evidence": [
+        "map_uk.csv:12",
+        "tb_uk.csv:12",
+        "group_coa.csv:15",
+        "group_coa.csv:22"
+      ],
+      "confidence": "high",
+      "date": "2026-12-07",
+      "approval": null,
+      "agent": {
+        "model": "claude-opus-5-5",
+        "effort": "medium",
+        "prompt_sha256": "dfe8e6d28a2e7ee7a09a65b9cbdb2e7cdf9a78b1950d6d52d9d7b0ac29c7012b",
+        "attempts": 2,
+        "figures_moved": [],
+        "needs_approval": false,
+        "superseded_by_override": true,
+        "transcript": "/private/tmp/try/agent_runs/AD-006.json"
+      }
+    },
+    {
+      "decision_id": "AD-007",
+      "target": {
+        "kind": "intercompany",
+        "doc_ref": "INV-US-2257",
+        "target_sha256": "f48aca500df758e4b578634b7091046b5d82eaa59323c011f71d339e6871f74c"
+      },
+      "rule": "ic.booking_rate_outlier",
+      "decision": "escalate",
+      "reasoning": "I recommend escalating this item. UK booked US invoice INV-US-2257 (a USD 157,460.00 management fee dated 30 Sep 2024) as GBP 117,771.13. That works out to about 1.3370 USD per GBP, against a median of 1.2690 for UK's other bookings. The US side records the same USD 157,460.00, so the document amount agrees on both sides. Only the rate UK used is in question. The group policies don't say which rate an entity should use to book an intercompany invoice on the day it is raised. They cover translation at average and closing rates, retranslation of monetary items at the closing rate and items still in transit at year end, and none of that applies here. None of the rows I read show the actual exchange rate on 30 Sep 2024 or any rate UK was meant to use. So I can't confirm whether 1.3370 was a fair spot rate or a mistake. The difference shows up in the intercompany income and expense difference, which goes to group account 7300. Because the rows don't settle it, I'm choosing the cautious decision, which leaves the item as the engine booked it. Someone should check UK's booking rate against the rate on the invoice date.",
+      "evidence": [
+        "intercompany.csv:4",
+        "intercompany.csv:9",
+        "group_policies.md:12",
+        "group_policies.md:13",
+        "group_policies.md:14",
+        "group_policies.md:17",
+        "group_policies.md:18",
+        "group_policies.md:19"
+      ],
+      "confidence": "medium",
+      "date": "2026-12-07",
+      "approval": null,
+      "agent": {
+        "model": "claude-opus-5-5",
+        "effort": "medium",
+        "prompt_sha256": "7beeca0e180d5a774c3950cd0cc2ebd033c48d89688aa38832bade29575faa79",
+        "attempts": 1,
+        "figures_moved": [],
+        "needs_approval": false,
+        "superseded_by_override": false,
+        "transcript": "/private/tmp/try/agent_runs/AD-007.json"
+      }
+    }
+  ]
+}

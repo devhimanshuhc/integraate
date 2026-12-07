@@ -52,7 +52,7 @@ The review agent has its own commands:
 
 | Command | What it does |
 |---|---|
-| `pnpm review` | Asks the agent about each flagged item. Writes `review/agent_decisions.json` and `review/agent_runs/`. Needs `ANTHROPIC_API_KEY`, in the environment or in root `.env` (gitignored). It never prints the key. It checks for the key first, and stops with a clear message if the key is missing. About $0.42 for all 7 items on `claude-opus-5-5`. It won't overwrite an existing record without `--replace` |
+| `pnpm review` | Asks the agent about each flagged item. Writes `review/agent_decisions.json` and `review/agent_runs/`. Needs `ANTHROPIC_API_KEY`, in the environment or in root `.env` (gitignored). To set it up, copy `.env.example` to `.env`. It never prints the key. It checks for the key first, and stops with a clear message if the key is missing. About $0.42 for all 7 items on `claude-opus-5-5`. It won't overwrite an existing record without `--replace` |
 | `pnpm review --out <file>` | The same, but writes the decisions to `<file>` and the transcripts to `agent_runs/` beside it. Use this to try the agent. It leaves the committed record in `review/` untouched |
 | `pnpm approve AD-003 --show` | Shows a decision, its reasoning, the control figures it moves and its status. Works on any decision, including one already approved. Read only, writes nothing |
 | `pnpm approve AD-003 --reason "..."` | Records my name, the reason and the date on that decision |
