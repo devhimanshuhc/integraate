@@ -87,7 +87,7 @@ JE-019 is rejected by the agent's AD-003, which I approved.
 | # | What the PDF asks for | Where it is |
 |---|---|---|
 | 1 | Architecture document | [`docs/architecture.md`](docs/architecture.md) |
-| 2 | Working prototype in a Git repo | `apps/server/consolidation/` (engine), `apps/server/review_agent/` (review agent), `apps/server/tests/` (333 tests) |
+| 2 | Working prototype in a Git repo | `apps/server/consolidation/` (engine), `apps/server/review_agent/` (review agent), `apps/server/tests/` (340 tests) |
 | 3 | `DECISIONS.md` | [`DECISIONS.md`](DECISIONS.md) |
 | 4 | `VALIDATION.md` | [`VALIDATION.md`](VALIDATION.md) |
 | 5 | AI tool transcripts | [`transcripts/`](transcripts/), see "Using AI tools" below |
@@ -143,7 +143,7 @@ uv run --directory apps/server python -m consolidation.load.overrides rate GBP S
 To check the work:
 
 ```bash
-pnpm test           # 333 tests, including independent recomputes, input-change drills and
+pnpm test           # 340 tests, including independent recomputes, input-change drills and
                     # the review agent against replayed responses (no network)
 pnpm lint           # ruff, check only
 pnpm typecheck      # mypy
@@ -165,9 +165,9 @@ CI runs the same and then the consolidation.
 I built this with Claude Code. Every session is in [`transcripts/`](transcripts/):
 
 - [`transcripts/formatted/Integraate sessions.md`](transcripts/formatted/Integraate%20sessions.md): the readable version (also as `.docx`). `DECISIONS.md` cites it by line.
-- `transcripts/entire/`: the raw exports, in three parts.
+- `transcripts/entire/`: the raw exports, in four parts. Part 4 covers 5 to 7 December, sessions 4 and 5, including the review agent.
 
-I redacted only personal email addresses. Dead ends and mistakes are left in.
+I redacted only personal email addresses and one local login token. Dead ends and mistakes are left in.
 
 - The rules I gave the AI are in `CLAUDE.md` and `.agents/skills/consolidation/SKILL.md`.
 - The AI's mistakes, each with the commit that fixed it, are in `VALIDATION.md`.
@@ -177,4 +177,4 @@ I redacted only personal email addresses. Dead ends and mistakes are left in.
 
 - **No LLM in** `pnpm consolidate`**.** The review agent runs only in `pnpm review`. Its decisions are replayed, because every figure has to be reproducible (`DECISIONS.md`, decision 1).
 - **No explanation assistant and no discovery pass.** The architecture says why (`docs/architecture.md`, "What I built and what I didn't").
-- **The transcripts end at 04:40 PM on 5 December.** That is just before the commit that added them. So that commit is not in them. Nor are the review agent sessions of 6 and 7 December, yet.
+- **The transcripts end at 01:30 PM on 7 December.** That is just before the commit that added part 4. So that commit, and the rest of session 5, are not in them.

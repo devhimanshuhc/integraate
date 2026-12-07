@@ -51,7 +51,7 @@ Status: **Done** · **Partial** · **Open** (not started, or needs the user).
 | 3 | `DECISIONS.md`: 5–7 decisions with options, choice, trade-off, what the AI suggested and whether taken | `DECISIONS.md`: 6 decisions plus 8 points where the policies are silent, each cited from the transcripts | Done |
 | 4 | `VALIDATION.md`: checks coded, figures recomputed independently | `VALIDATION.md`: 4 layers of checks, 13 independently recomputed figures, the 1p investigation, 7 drill tests | Done |
 | 4a | ≥ 3 things the AI got wrong, each with the commit that fixed it | `VALIDATION.md`: 5 on figures and logic, 4 on process, 7 caught before commit; every hash checked against `git log` | Done |
-| 5 | AI transcripts, full and unedited | `transcripts/`: three raw exports and a formatted copy, up to 04:40 PM on 5 Dec; email addresses redacted | Done |
+| 5 | AI transcripts, full and unedited | `transcripts/`: four raw exports and a formatted copy, up to 01:30 PM on 7 Dec; email addresses and one local token redacted | Done |
 | 6 | One-page reflection | `docs/reflection.md`, 445 words | Done |
 
 ## §4 Required outputs

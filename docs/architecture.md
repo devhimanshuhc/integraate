@@ -58,7 +58,7 @@ I built these:
 - `pnpm approve`,
 - `pnpm eval`, which scores the agent against my own answers (`VALIDATION.md`).
 
-Two full live runs on `claude-opus-5-5` gave the same 7 decisions, at about $0.42 each.
+I ran the agent live three times on `claude-opus-5-5`, at about $0.42 to $0.47 a run. Runs 1 and 2 gave the same 7 decisions. Run 3 changed one, JE-020, from hold to reject (`VALIDATION.md`).
 
 I didn't build three things:
 
@@ -84,7 +84,7 @@ A decision that changes no figure applies on its own. Confirming a hold or keepi
 The AI earns its place in two ways.
 
 - **As the review agent.** It agreed with my own answers on 4 of the 6 items it judged. Both disagreements were holds. They left for a person two journals I would have decided (`VALIDATION.md`).
-- **In building this.** It earned its place on speed: loaders, the 333 tests and the docs.
+- **In building this.** It earned its place on speed: loaders, the 340 tests and the docs.
 
 It didn't earn it on accounting judgement. The eight choices where `group_policies.md` is silent are mine. `DECISIONS.md` records where the AI's suggestion differed.
 

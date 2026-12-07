@@ -1,4 +1,4 @@
-# [VALIDATION.md](http://VALIDATION.md)
+# VALIDATION.md
 
 I know the outputs are right because every figure is checked three ways:
 
@@ -6,7 +6,7 @@ I know the outputs are right because every figure is checked three ways:
 - by tests that recompute figures without the engine's code,
 - by my own hand recompute.
 
-My hand recompute matched every figure except one, and there I was the one who was wrong. The review agent's decisions are checked a fourth way. I compare them with answers I wrote before it first ran. Run it all with `pnpm test` (333 tests), `pnpm consolidate` and `pnpm eval`.
+My hand recompute matched every figure except one, and there I was the one who was wrong. The review agent's decisions are checked a fourth way. I compare them with answers I wrote before it first ran. Run it all with `pnpm test` (340 tests), `pnpm consolidate` and `pnpm eval`.
 
 ## The checks you coded
 
