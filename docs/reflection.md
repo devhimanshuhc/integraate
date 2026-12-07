@@ -8,34 +8,24 @@ order: 4
 
 ## What you would build differently with 3 months instead of 12 hours
 
-I'd spend it on judgement; the engine already gets the numbers right.
+Judgement, not arithmetic: the engine already gets the numbers right.
 
-- **A real eval set.** 6 items from one pack is too few (`VALIDATION.md`); I'd want hundreds across many packs, rerun per prompt change.
-- **A discovery pass** that looks for problems no rule covers, measured by switching the rules off and counting the known traps it finds.
-- **A review app instead of JSON files**, with a second signature above a threshold and a change history.
-- **Intercompany matched pair by pair.** It is matched group-wide by account (`ic_eliminate.py:183`), which works because the US and the UK are the only pair.
-- **More than one year.** The year is fixed at FY2024 (`period.py:8-9`).
+- **A real eval set.** The agent is scored on 6 items from one pack (`VALIDATION.md`); I'd want hundreds across many packs.
+- **A discovery pass** for problems no rule covers.
+- **A review app** with a second signature above a threshold.
+- **Intercompany matched pair by pair**, not group-wide (`ic_eliminate.py:183`).
 
 ## Where your prototype would break at scale (thousands of accounts, dozens of entities)
 
-The arithmetic would hold. What breaks is anything I wrote for this pack.
+The arithmetic holds; what breaks is code written for this pack.
 
 | What breaks | Where | Why |
 |---|---|---|
-| Adding an entity | `pack.py:24`, `load/reference.py:126` | Only the 15 files the PDF lists are read, so a fourth TB means a code change |
+| Adding an entity | `pack.py:24` | Only the 15 files the PDF lists are read |
 | Duplicate checking | `journal_rules.py:216` | Each journal is compared with every earlier one: 10,000 journals is about 50 million comparisons |
-| Intercompany | `ic_transit.py:17-18` | Four fixed group accounts and one group-wide match can't say which pair of dozens disagrees |
-| Acquisitions | `acquisition.py:57` | One note, one acquired company, parsed from one layout |
-| The review agent | `review_agent/review.py` | One model conversation and one approval per flagged item; thousands of flags means thousands of each |
-| Source rows | `output/consolidated_tb.csv` | Each balance lists every source row in one cell |
+| Intercompany | `ic_transit.py:17-18` | Fixed group accounts can't say which of dozens of pairs disagrees |
+| The review agent | `review_agent/review.py` | One model call and one approval per flagged item |
 
 ## One thing about this problem you think we are underestimating
 
-How much of the result is accounting judgement that nobody wrote down. `group_policies.md` has seven rules for three companies, and I still had to choose in eight places it is silent (`DECISIONS.md`). Each choice moves a figure:
-
-- NCI's share of India's translation loss: 21,648.85
-- who owns the intercompany leftover: 1,966.21
-- whether JE-012 posts: 1,850,000 INR
-- checking sub-ledgers before or after journals: a gap of 45,000 or 35,600
-
-None of these is arithmetic, and no test can say which answer is right. With dozens of entities they multiply, and the risk is a judgement an engineer made once that no accountant saw. I'd record every such choice as a decision with an owner, as the overrides and approvals do.
+How much of the result is accounting judgement nobody wrote down. `group_policies.md` is silent in eight places I had to decide (`DECISIONS.md`), and each moves a figure: NCI's share of India's translation loss (21,648.85), who owns the intercompany leftover (1,966.21), whether JE-012 posts (1,850,000 INR). No test can say which answer is right. At dozens of entities these multiply, so I'd record every such choice as a decision with an owner, as the overrides and approvals do.

@@ -28,14 +28,14 @@ A busy reviewer who reads each file once. They want to find a requirement, see m
 
 ## How I measure length
 
-A page is about 500 words of this kind of Markdown, tables included. So the working budgets are:
+The page count of the printed PDF is the measure; the word budget is only a guide. Headings and tables take room, so a page holds far fewer words than plain prose: printed at 11pt with 1-inch margins, the reflection fit about 250 to 300 words a page, not the 500 I first assumed. So the working budgets are:
 
-| File | Limit | Word budget (`wc -w`) |
-|---|---|---|
-| `docs/architecture.md` | 6 pages | 2,800 |
-| Reflection | 1 page | 450 |
+| File | Limit | Word budget (`wc -w`) | How I print it |
+|---|---|---|---|
+| `docs/architecture.md` | 6 pages | 2,200 | `make-pdf`, which draws the diagram |
+| Reflection | 1 page | 300 | `pandoc --pdf-engine=xelatex -V fontsize=11pt -V geometry:margin=1in`, on A4 and on Letter |
 
-Before handing in I print the architecture doc and the reflection to PDF and check the page count, because the word budget is only a guide.
+Before handing in I print both to PDF and check the page count with `pdfinfo`.
 
 ## Checklist before handing in
 
