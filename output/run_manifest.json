@@ -7,7 +7,7 @@
     "stale": 0
   },
   "checks": {
-    "count": 12,
+    "count": 17,
     "failed": [],
     "status": "passed"
   },

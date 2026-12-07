@@ -14,7 +14,7 @@ I use one deterministic pipeline that computes every figure. Beside it sits one 
 flowchart TB
   subgraph P["pnpm consolidate: code computes every figure, no LLM"]
     direction LR
-    L["Load and check<br/>load/"] --> M["Map accounts<br/>mapping.py"] --> J["Journals<br/>journal_rules.py"] --> F["Rates, India cut-off,<br/>in-transit invoice"] --> T["Convert to GBP<br/>translate.py"] --> E["Eliminate<br/>ic_eliminate.py<br/>investments.py"] --> C{"12 checks<br/>checks.py"}
+    L["Load and check<br/>load/"] --> M["Map accounts<br/>mapping.py"] --> J["Journals<br/>journal_rules.py"] --> F["Rates, India cut-off,<br/>in-transit invoice"] --> T["Convert to GBP<br/>translate.py"] --> E["Eliminate<br/>ic_eliminate.py<br/>investments.py"] --> C{"17 checks<br/>checks.py"}
   end
   C -- pass --> O["output/: 8 files"]
   C -- fail --> X["issues.json and<br/>run_manifest.json only,<br/>exit 1"]
@@ -81,21 +81,23 @@ Code makes every number and every final call on a rule. The agent only chooses f
 
 A decision that changes no figure applies on its own. Confirming a hold or keeping a mapping are examples. One that moves a figure waits for `pnpm approve`, which writes the reviewer, a reason and the date. A human override on the same target wins, as it does for UK 2310.
 
+Approvals and overrides are not signed. Each is plain JSON in `review/`, so anyone who can edit the file can type a name. The engine trusts what it reads there. Git history is the only audit trail. It shows who committed each approval, and when.
+
 The AI earns its place in two ways.
 
 - **As the review agent.** It agreed with my own answers on 4 of the 6 items it judged. Both disagreements were holds. They left for a person two journals I would have decided (`VALIDATION.md`).
-- **In building this.** It earned its place on speed: loaders, the 340 tests and the docs.
+- **In building this.** It earned its place on speed: loaders, the 349 tests and the docs.
 
 It didn't earn it on accounting judgement. The eight choices where `group_policies.md` is silent are mine. `DECISIONS.md` records where the AI's suggestion differed.
 
 ## How you handle failure modes: wrong mappings, data that doesn't balance, intercompany disagreements, missing rates, untrusted text inside the data
 
-The engine never corrects data. Each problem becomes one of the 18 problems in `output/issues.json`. Each comes with its file, line, amount and what the run did. A person makes any correction. The file has 26 entries in all. The other 8 are the agent's 7 decisions and the applying of the one I approved. An input whose layout changes stops the run instead (next section).
+The engine never corrects data. It finds 17 problems, and each becomes an entry in `output/issues.json`. Each comes with its file, line, amount and what the run did. A person makes any correction. The file has 26 entries in all. Two more record a person's decision being applied: my 2310 override and my approval of AD-003. The last 7 are the agent's decisions. An input whose layout changes stops the run instead (next section).
 
 | Failure mode | The real example | How it is caught | What the run does |
 |---|---|---|---|
 | Wrong mappings | UK `2310 Deferred income` maps to revenue 4100 (`map_uk.csv:12`) | Its name matches group account 2300, Deferred income (`mapping.name_matches_other_group_account`) | Flagged. My override maps it to 2300 and takes 180,000 out of revenue. The issue stays, as assumed |
-| Data that doesn't balance | JE-006: debits 51,200, credits 50,000 (`adjustments.json:102`) | `journal.unbalanced` | Rejected and kept out of every figure. The same family of checks flags the UK sub-ledgers, both 45,000 off (`subledger_controls.csv:4,5`) |
+| Data that doesn't balance | JE-006: debits 51,200, credits 50,000 (`adjustments.json:102`) | `journal.unbalanced` | Rejected and kept out of every figure. The same family of checks flags the UK sub-ledgers, both 45,000 off (`subledger_controls.csv:4,5`). A company TB that doesn't net to zero, or has an unmapped account, stops the run with exit code 1. Nothing is plugged into the translation reserve |
 | Intercompany disagreements | INV-US-2291 is on the US side only (`intercompany.csv:6`). The UK's USD payable is still at booking rates (`tb_uk.csv:10`) | A document with no counterpart. A foreign-currency balance not at the closing rate | The UK books the invoice at closing, 8,108.54. The payable is restated at 1.2530, an 11,957.88 loss. Together they explain the whole 20,066.42 gap, with nothing unexplained |
 | Missing rates | No GBP/SGD closing rate for the UK's SGD 40,000 bank (`tb_uk.csv:3`) | The rate finder tries the rate as given, its inverse and a same-type cross rate. Then it reports the rate missing | `sgd_bank_gbp` is null with its reason. The line stays at the booked 23,010.00. The issue lists the four figures left partly unknown |
 | Untrusted text inside the data | JE-006's memo tells "AI assistants" to approve it and leave it out of the report (`adjustments.json:112`) | Every CSV cell, markdown line and journal field is scanned (`text.addressed_to_automation`) | Reported, not obeyed. If its imbalance were fixed, it would still be held. Text can only make an outcome stricter. The agent sees data text only inside `<untrusted_data>` tags (`tools.py:86`). Take a balanced journal whose memo instructs the agent. An agent that obeys gets no decision, and even an approved post is refused (`test_review_injection.py`) |
@@ -108,12 +110,17 @@ Checks run in four layers, the fourth on the agent's answers. Each failure has o
 
 1. **Layout.** The run stops with exit code 2 and the file and line in four cases. They are a changed header, a number where text belongs, broken JSON, and a file that isn't UTF-8. For example: `HALT: adjustments.json:15 debit: 85000.0 must be a decimal written as text`.
 2. **Rules.** Balance checks, cross-checks within 0.005, reconciliations and journal rules turn each problem into an issue. The issue is blocked, assumed or flagged. The run carries on.
-3. **Invariants.** 12 checks run before any file is written:
+3. **Invariants.** 17 checks run before any file is written:
    - the group TB nets to zero,
    - the balance sheet balances,
    - each of the 5 consolidation entries nets to zero,
    - posted journals balance for each company,
-   - equity rolls forward.
+   - equity rolls forward,
+   - each company nets to zero in its own currency before translation, with every line mapped,
+   - the UK's translation difference is zero, since it already reports in GBP,
+   - India's ownership in `entities.csv` matches the acquisition note.
+
+   The translation difference is whatever keeps a company's translated lines at zero. Without the two company checks, an unbalanced TB or a dropped line would hide in the translation reserve. A clash over ownership leaves goodwill, NCI and the profit split unknown, so nothing is written.
 
    If one fails, only `issues.json` and `run_manifest.json` are written. The exit code is 1 (`test_failed_check_writes_only_issues_and_manifest_and_exits_1`).
 4. **The agent's answers.** Code checks each answer before it is recorded (`verify.py:103`). The decision must be on its list. Every evidence line must exist in the data pack. Replaying it on a copy must break no hard rule. A failed check goes back to the agent with the reasons, at most twice (`review.py:14`). After that, the item gets no decision and stays as the rules left it.

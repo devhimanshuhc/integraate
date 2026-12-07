@@ -111,7 +111,9 @@ def unlisted_file_issue(name: str) -> Issue:
 def load_pack(data_dir: Path = DEFAULT_DATA_DIR) -> LoadedPack:
     missing = [name for name in DATA_FILES if not (data_dir / name).is_file()]
     if missing:
-        raise DataPackError("missing listed input file(s): " + ", ".join(missing))
+        raise DataPackError(
+            f"missing listed input file(s) in {data_dir}: " + ", ".join(missing)
+        )
 
     delivered = read_delivery_manifest()
     contents = {name: (data_dir / name).read_bytes() for name in DATA_FILES}

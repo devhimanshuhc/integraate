@@ -16,6 +16,15 @@ from consolidation.load.reference import Entity, FxRate, MonthlyAmount
 from consolidation.model import TOLERANCE, Action, Issue, Line, SourceRef
 
 AFFECTS = ("goodwill_closing", "nci_closing")
+OWNERSHIP_FIGURES = (
+    "profit_owners",
+    "profit_nci",
+    "nci_closing",
+    "goodwill_closing",
+    "translation_reserve_movement",
+    "total_assets",
+    "total_equity",
+)
 GROUP_SHARE_CAPITAL = "3100"
 GROUP_RETAINED_EARNINGS = "3200"
 GROUP_INVESTMENT_IN_INDIA = "1610"
@@ -128,18 +137,39 @@ def check_investment(
     return check(at_spot, recorded, base, "note.vs_parent_tb", label)
 
 
-def check_entity_facts(note: AcquisitionNote, acquired: Entity) -> list[Issue]:
+def ownership_gap_in_points(note: AcquisitionNote, inputs: Inputs) -> Decimal:
+    """Note minus entities.csv, in percentage points. Zero when either is missing:
+    acquisition.not_accounted already blocks that case."""
+    acquired = acquired_entity(inputs, note)
+    if acquired is None or acquired.ownership is None:
+        return Decimal(0)
+    return (note.interest.value - acquired.ownership) * 100
+
+
+def check_entity_facts(
+    note: AcquisitionNote, inputs: Inputs, acquired: Entity
+) -> list[Issue]:
     if acquired.ownership is None:
         detail = f"{acquired.entity_id} has no ownership_pct in entities.csv"
         return [note_issue("note.vs_entities", note.interest.line, detail)]
-    ownership = Evidence(acquired.ownership, (acquired.source,))
-    return check(
-        note.interest,
-        ownership,
-        None,
-        "note.vs_entities",
-        "interest acquired vs entities.csv",
+    gap = ownership_gap_in_points(note, inputs)
+    if abs(gap) <= TOLERANCE:
+        return []
+    detail = (
+        f"interest acquired: note {note.interest.value} vs entities.csv "
+        f"{acquired.ownership}. Neither source is preferred, so the group's share is "
+        "unknown: goodwill, NCI and the split of profit between owners and NCI "
+        "cannot be determined. No statements are written"
     )
+    issue = Issue(
+        rule="note.vs_entities",
+        action=Action.BLOCKED,
+        sources=(SourceRef(SOURCE, note.interest.line), acquired.source),
+        detail=detail,
+        amount=gap,
+        affects=OWNERSHIP_FIGURES,
+    )
+    return [issue]
 
 
 def cross_check(note: AcquisitionNote, inputs: Inputs) -> list[Issue]:
@@ -160,7 +190,7 @@ def cross_check(note: AcquisitionNote, inputs: Inputs) -> list[Issue]:
         ((r.value, (SourceRef(SOURCE, r.line),)) for r in table_rows), 1
     )
     return [
-        *check_entity_facts(note, acquired),
+        *check_entity_facts(note, inputs, acquired),
         *check(
             note.net_assets, table_sum, "INR", "note.total", "net assets vs its rows"
         ),

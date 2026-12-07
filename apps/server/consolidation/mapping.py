@@ -1,8 +1,8 @@
 """Map every trial-balance line to a group account, and check the mapping files.
 
-Rules: mapping.unmapped, mapping.ambiguous, mapping.unknown_group_account (line left
-out), mapping.name_matches_other_group_account (flagged, file used as given unless a
-human override corrects it).
+Rules: mapping.unmapped, mapping.ambiguous, mapping.unknown_group_account (blocked:
+the run stops), mapping.name_matches_other_group_account (flagged, file used as given
+unless a human override corrects it).
 """
 
 import re
@@ -47,7 +47,8 @@ def map_line(line: Line, resolver: AccountResolver) -> Line | Issue:
             action=Action.BLOCKED,
             sources=(*line.sources, *resolution.sources),
             detail=f"{line.entity} {line.account} ({line.name}): {PROBLEMS[problem]}; "
-            "line left out of the figures",
+            "the entity cannot net to zero without it, so the run stops and no "
+            "statements are written",
             amount=line.amount,
             currency=line.currency,
             affects=MONETARY_FIGURES,

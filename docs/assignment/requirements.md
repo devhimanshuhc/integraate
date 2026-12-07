@@ -31,7 +31,7 @@ Status: **Done** · **Partial** · **Open** (not started, or needs the user).
 | Requirement | Where it is met | Status |
 |---|---|---|
 | Every number traces back to source data | Source rows on every line and issue; `consolidated_tb.csv` lists each balance's rows and the entries posted to it; `eliminations.csv` lists what each entry eliminates | Done |
-| Consolidate three entities, three currencies, FY2024, GBP presentation | `pnpm consolidate`; the balance sheet balances and all 12 invariants pass | Done |
+| Consolidate three entities, three currencies, FY2024, GBP presentation | `pnpm consolidate`; the balance sheet balances and all 17 invariants pass | Done |
 | Handle the mess in code, not by hand | General rules only; no journal id or account hard-coded in engine code | Done |
 | Spot the deliberate traps, including text aimed at automated tools | 18 issues in `output/issues.json`; the JE-006 memo is reported, not obeyed; every free-text field is scanned | Done |
 

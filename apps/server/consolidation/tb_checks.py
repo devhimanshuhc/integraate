@@ -16,10 +16,11 @@ def check_tb_balances(trial_balances: dict[str, tuple[Line, ...]]) -> list[Issue
         issues.append(
             Issue(
                 rule="tb.balances",
-                action=Action.FLAGGED,
+                action=Action.BLOCKED,
                 sources=(SourceRef(lines[0].sources[0].file),),
                 detail=f"{entity} trial balance does not net to zero: "
-                f"{side} by {abs(net)}",
+                f"{side} by {abs(net)}; nothing is plugged, the run stops and no "
+                "statements are written",
                 amount=net,
                 currency=lines[0].currency,
                 affects=MONETARY_FIGURES,

@@ -6,13 +6,18 @@ import pytest
 
 from consolidation import pipeline
 from consolidation.__main__ import EXIT_CHECK_FAILED, main
+from consolidation.checks import entity_checks, run_checks
+from consolidation.load.inputs import load_inputs
 from consolidation.load.overrides import DEFAULT_OVERRIDES
-from consolidation.pack import DEFAULT_DATA_DIR
+from consolidation.pack import DEFAULT_DATA_DIR, load_pack
 from consolidation.pipeline import RunResult, run
 from consolidation.statements import Statements
 
 CENT = Decimal("0.01")
 RESULT = run(DEFAULT_DATA_DIR, DEFAULT_OVERRIDES)
+BASE_CHECK_NAMES = {
+    c.name for c in run_checks(RESULT.group_tb, RESULT.statements, RESULT.journals)
+}
 
 
 def gaps(result: RunResult) -> dict[str, Decimal]:
@@ -69,6 +74,36 @@ def test_every_check_passes_on_the_delivered_pack() -> None:
         "group_tb_nets_to_zero",
         "balance_sheet_balances",
     }
+
+
+def test_new_entity_and_ownership_checks_run_and_pass_on_the_delivered_pack() -> None:
+    new = {c.name: c for c in RESULT.checks if c.name not in BASE_CHECK_NAMES}
+    assert sorted(new) == [
+        "entity_nets_to_zero_before_translation: IN",
+        "entity_nets_to_zero_before_translation: UK",
+        "entity_nets_to_zero_before_translation: US",
+        "ownership_agrees_with_acquisition_note (percentage points)",
+        "translation_difference_is_zero: UK",
+    ]
+    assert all(c.value == 0 for c in new.values())
+
+
+def test_gbp_entity_with_a_translation_difference_fails() -> None:
+    plugged = tuple(
+        dataclasses.replace(
+            t, difference=dataclasses.replace(t.difference, amount=Decimal("5"))
+        )
+        if t.entity.entity_id == "UK"
+        else t
+        for t in RESULT.translation.entities
+    )
+    translation = dataclasses.replace(RESULT.translation, entities=plugged)
+
+    checks = entity_checks({}, translation, load_inputs(load_pack()))
+
+    assert [(c.name, c.passed) for c in checks] == [
+        ("translation_difference_is_zero: UK", False)
+    ]
 
 
 def test_failed_check_writes_only_issues_and_manifest_and_exits_1(

@@ -2,7 +2,7 @@ from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
-from consolidation.acquisition_checks import cross_check
+from consolidation.acquisition_checks import cross_check, ownership_gap_in_points
 from consolidation.load.acquisition_note import parse_acquisition_note
 from consolidation.load.inputs import Inputs, load_inputs
 from consolidation.pack import load_pack
@@ -89,7 +89,16 @@ def test_gap_within_tolerance_passes() -> None:
 def test_ownership_in_entities_must_match_interest() -> None:
     issues = cross_check(NOTE, with_india_entity(INPUTS, ownership=Decimal("0.7")))
 
-    assert [i.rule for i in issues] == ["note.vs_entities"]
+    assert [(i.rule, i.action, i.amount) for i in issues] == [
+        ("note.vs_entities", "blocked", Decimal("10.0"))
+    ]
+    assert {"goodwill_closing", "nci_closing", "profit_owners", "profit_nci"} <= set(
+        issues[0].affects
+    )
+
+
+def test_ownership_gap_is_zero_on_the_delivered_pack() -> None:
+    assert ownership_gap_in_points(NOTE, INPUTS) == 0
 
 
 def test_no_entity_acquired_on_completion_date_skips_checks() -> None:

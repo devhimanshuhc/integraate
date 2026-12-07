@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from consolidation.__main__ import EXIT_HALTED, main
+from consolidation.__main__ import EXIT_CHECK_FAILED, EXIT_HALTED, main
 from consolidation.write import OUTPUT_FILES
 
 
@@ -50,7 +50,10 @@ def test_missing_input_halts_and_leaves_no_outputs(
 
     assert run_cli(data_copy, output_dir) == EXIT_HALTED
     assert not any((output_dir / name).exists() for name in OUTPUT_FILES)
-    assert "HALT: missing listed input file(s): tb_in.csv" in capsys.readouterr().err
+    assert (
+        f"HALT: missing listed input file(s) in {data_copy}: tb_in.csv"
+        in capsys.readouterr().err
+    )
 
 
 def test_changed_input_is_reported_not_halted(
@@ -62,12 +65,102 @@ def test_changed_input_is_reported_not_halted(
         "IN-SC,Equity share capital,FY25 YTD,250000000.00",
         "IN-SC,Equity share capital,FY25 YTD,250000001.00",
     )
+    edit_input(
+        "tb_in.csv",
+        "IN-RE,Reserves and surplus (opening 1 Apr 2024),FY25 YTD,410000000.00",
+        "IN-RE,Reserves and surplus (opening 1 Apr 2024),FY25 YTD,409999999.00",
+    )
 
     assert run_cli(data_copy, output_dir) == 0
     issues = (output_dir / "issues.json").read_text()
     assert '"rule": "pack.differs_from_delivery"' in issues
     assert '"rule": "note.vs_acquiree_tb"' in issues
-    assert '"rule": "tb.balances"' in issues
+
+
+def blocked_run(data_copy: Path, output_dir: Path) -> list[dict[str, object]]:
+    assert run_cli(data_copy, output_dir) == EXIT_CHECK_FAILED
+    assert sorted(p.name for p in output_dir.iterdir()) == [
+        "issues.json",
+        "run_manifest.json",
+    ]
+    issues: list[dict[str, object]] = json.loads(
+        (output_dir / "issues.json").read_text()
+    )
+    return issues
+
+
+def failed_checks(issues: list[dict[str, object]]) -> list[str]:
+    return [str(i["detail"]) for i in issues if i["rule"] == "check.failed"]
+
+
+def test_unbalanced_trial_balance_blocks_and_is_not_plugged(
+    data_copy: Path, edit_input, tmp_path: Path
+) -> None:
+    edit_input("tb_uk.csv", "-9850000.00", "-9851000.00")
+
+    issues = blocked_run(data_copy, tmp_path / "out")
+
+    tb = [i for i in issues if i["rule"] == "tb.balances"]
+    assert [(i["action"], i["amount"]) for i in tb] == [("blocked", "-1000.00")]
+    assert any(
+        d.startswith("entity_nets_to_zero_before_translation: UK: off by -1000")
+        for d in failed_checks(issues)
+    )
+
+
+def test_unmapped_account_blocks_even_when_the_trial_balance_balances(
+    data_copy: Path, edit_input, tmp_path: Path
+) -> None:
+    edit_input("tb_uk.csv", "GBP,,1240000.00", "GBP,,1235000.00")
+    path = data_copy / "tb_uk.csv"
+    path.write_bytes(path.read_bytes() + b"9999,Suspense,,GBP,,5000.00\r\n")
+
+    issues = blocked_run(data_copy, tmp_path / "out")
+
+    assert "tb.balances" not in [i["rule"] for i in issues]
+    assert [i["action"] for i in issues if i["rule"] == "mapping.unmapped"] == [
+        "blocked"
+    ]
+    assert any(
+        d.startswith("entity_nets_to_zero_before_translation: UK: off by -5000")
+        for d in failed_checks(issues)
+    )
+
+
+def test_ownership_conflict_with_the_note_blocks(
+    data_copy: Path, edit_input, tmp_path: Path
+) -> None:
+    edit_input("entities.csv", "INR,80,", "INR,75,")
+
+    issues = blocked_run(data_copy, tmp_path / "out")
+
+    conflict = [i for i in issues if i["rule"] == "note.vs_entities"]
+    assert [i["action"] for i in conflict] == ["blocked"]
+    assert "goodwill, NCI and the split of profit" in str(conflict[0]["detail"])
+    assert any(
+        d.startswith("ownership_agrees_with_acquisition_note")
+        for d in failed_checks(issues)
+    )
+
+
+@pytest.mark.parametrize("variable", ["INIT_CWD", "PWD"])
+def test_relative_paths_resolve_from_where_the_command_was_typed(
+    data_copy: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, variable: str
+) -> None:
+    monkeypatch.delenv("INIT_CWD", raising=False)
+    monkeypatch.setenv(variable, str(tmp_path))
+
+    assert main(["--data", data_copy.name, "--output", "out"]) == 0
+    assert (tmp_path / "out" / "control_figures_hc.json").is_file()
+
+
+def test_missing_data_folder_names_the_folder_it_looked_in(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("INIT_CWD", str(tmp_path))
+
+    assert main(["--data", "nowhere", "--output", "out"]) == EXIT_HALTED
+    assert f"in {tmp_path / 'nowhere'}:" in capsys.readouterr().err
 
 
 def test_csv_with_a_byte_order_mark_loads(data_copy: Path, tmp_path: Path) -> None:

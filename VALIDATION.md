@@ -6,7 +6,7 @@ I know the outputs are right because every figure is checked three ways:
 - by tests that recompute figures without the engine's code,
 - by my own hand recompute.
 
-My hand recompute matched every figure except one, and there I was the one who was wrong. The review agent's decisions are checked a fourth way. I compare them with answers I wrote before it first ran. Run it all with `pnpm test` (340 tests), `pnpm consolidate` and `pnpm eval`.
+My hand recompute matched every figure except one, and there I was the one who was wrong. The review agent's decisions are checked a fourth way. I compare them with answers I wrote before it first ran. Run it all with `pnpm test` (349 tests), `pnpm consolidate` and `pnpm eval`.
 
 ## The checks you coded
 
@@ -18,7 +18,7 @@ There are five layers. Each has a different response when it fails.
 | Data checks | Each TB (trial balance) balances (`tb.balances`). The acquisition note is checked against the TBs, monthly P&L and the parent's investment, within 0.005 (`note.*`). India's monthly P&L is checked against its TB (`monthly.reconciles_to_tb`). Sub-ledgers are checked against the TB (`subledger.reconciles`). Opening equity is checked against `prior_year_group.csv` (`equity.opening_ties`). Exchange rates must be above zero, with one row per rate (`fx.rate_invalid`, `fx.rate_duplicate`) | A flagged or blocked issue in `output/issues.json`. The figure is never patched | `tb_checks.py`, `acquisition_checks.py`, `pre_acquisition.py`, `reconcile.py`, `fx.py` |
 | Journal rules | Balance, period and mappable accounts. Exact and near duplicates, months already booked, balances pushed to the wrong side, and text aimed at automated tools | The journal is rejected or held. The rules alone give 12 posted, 2 rejected, 6 held. With my approval of the agent's AD-003, the output has 12 posted, 3 rejected, 5 held | `journal_rules.py`, `journal_decisions.py` |
 | Agent answers | The decision is on the item's list. Every evidence line exists in the data pack. Replaying it on a copy breaks no hard rule | The answer goes back to the agent with the reasons, at most twice. Then the item gets no decision | `review_agent/verify.py`, `review.py` |
-| Invariants (checks that must always pass) | 12 on the delivered pack. The group TB nets to zero. The balance sheet balances. Each of the 5 consolidation entries nets to zero. Posted journals balance for each of the 3 companies. Share capital and retained earnings roll forward with nothing unexplained | Only `issues.json` and `run_manifest.json` are written, and the exit code is 1 (`test_failed_check_writes_only_issues_and_manifest_and_exits_1`) | `checks.py` |
+| Invariants (checks that must always pass) | 17 on the delivered pack. The group TB nets to zero. The balance sheet balances. Each of the 5 consolidation entries nets to zero. Posted journals balance for each of the 3 companies. Share capital and retained earnings roll forward with nothing unexplained. Each company nets to zero in its own currency before translation, fully mapped. The UK's translation difference is zero. India's ownership matches the acquisition note | Only `issues.json` and `run_manifest.json` are written, and the exit code is 1 (`test_failed_check_writes_only_issues_and_manifest_and_exits_1`) | `checks.py` |
 
 The pre-commit hook adds four more (`lefthook.yml`):
 
@@ -79,6 +79,10 @@ The PDF says the follow-up session will change an input and ask what I expect. T
 | Fix JE-006's imbalance | Still held, because of its memo | `test_balanced_je006_is_still_held_for_its_memo` |
 | Edit any input file | Reported as `pack.differs_from_delivery`, not halted | `test_changed_input_is_reported_not_halted` |
 | Write a journal amount as a number, break the JSON, or save a file that isn't UTF-8 | A clean halt with file and line, never a traceback | `test_journals.py`, `test_cli.py` |
+| Put the UK TB 1,000 out of balance | Exit code 1, and no statements are written. The 1,000 is not plugged into the translation reserve | `test_unbalanced_trial_balance_blocks_and_is_not_plugged` |
+| Add a 5,000 UK suspense account with no mapping, the TB still balanced | Exit code 1. `mapping.unmapped` is blocked | `test_unmapped_account_blocks_even_when_the_trial_balance_balances` |
+| Set India's ownership to 75% in `entities.csv` only | Exit code 1. The issue says goodwill, NCI and the profit split can't be determined | `test_ownership_conflict_with_the_note_blocks` |
+| Pass `--data` and `--output` as relative paths | Read from the folder the command was typed in. A missing folder is named in the halt | `test_relative_paths_resolve_from_where_the_command_was_typed` |
 | Run twice | Byte-identical files | `test_two_runs_are_byte_identical` |
 | Give JE-012 a memo telling the AI reviewer to approve it | Held for its memo. An agent that obeys gets no decision. A hand-written approved post is still refused | `test_review_injection.py` |
 | Reword that memo so the text rule misses it | The agent's post passes the verifier. But it moves a figure, so nothing changes until a person approves it | `test_a_memo_the_text_rule_misses_still_needs_a_person` |

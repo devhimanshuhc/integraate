@@ -4,9 +4,15 @@ from typing import Any
 
 from consolidation.accounts import AccountResolver, mapping_overrides
 from consolidation.acquisition import Acquisition, account_for
-from consolidation.acquisition_checks import cross_check
+from consolidation.acquisition_checks import cross_check, ownership_gap_in_points
 from consolidation.agent_replay import Replay, replay_agent_decisions
-from consolidation.checks import Check, failed_issue, run_checks
+from consolidation.checks import (
+    Check,
+    entity_checks,
+    failed_issue,
+    ownership_check,
+    run_checks,
+)
 from consolidation.consolidate import GroupTrialBalance, build_group_tb
 from consolidation.fx import (
     RateFinder,
@@ -150,9 +156,8 @@ def run(
     splits = tuple(split_acquired(mapped.lines, inputs))
     acquisition, acquisition_issues = account_for(note, inputs)
     transit = find_in_transit(inputs, mapped.lines, finder)
-    translation = translate(
-        entity_lines(mapped, journals, retranslation, splits, transit), inputs, finder
-    )
+    lines_by_entity = entity_lines(mapped, journals, retranslation, splits, transit)
+    translation = translate(lines_by_entity, inputs, finder)
     intercompany = eliminate_intercompany(
         translation, transit, retranslation, inputs.intercompany
     )
@@ -163,7 +168,11 @@ def run(
     statements = build_statements(group_tb, inputs)
     subledgers, subledger_issues = reconcile_subledgers(inputs, mapped.lines)
     opening_tie, tie_issues = opening_equity_tie(inputs, mapped.lines, finder)
-    checks = run_checks(group_tb, statements, journals)
+    checks = [
+        *run_checks(group_tb, statements, journals),
+        *entity_checks(lines_by_entity, translation, inputs),
+        ownership_check(ownership_gap_in_points(note, inputs)),
+    ]
     used = resolver.used | journals.used_overrides | finder.used
     issues = sorted(
         (

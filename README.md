@@ -3,7 +3,7 @@
 I built a Python engine for the Integraate Innovations AI Agentic Engineer take-home (bundle NWG-D0BC). It consolidates the fictional Northwind Group into FY2024 group accounts in GBP. The engine is deterministic. The same inputs always give the same files.
 
 - One command reads the 15 input files as delivered.
-- It reports the 18 problems it finds.
+- It finds 17 problems. `issues.json` has 26 entries: those 17, 2 human decisions being applied, and the review agent's 7 decisions.
 - It writes 8 files to `output/`, and every figure is traced to its source rows.
 - A review agent judges the 7 items those rules flag for judgement.
 - Code checks every answer the agent gives.
@@ -32,10 +32,10 @@ pnpm consolidate    # writes output/ in about a second
 | Exit code | Meaning |
 |---|---|
 | `0` | All 8 files written |
-| `1` | An invariant check failed. Only `issues.json` and `run_manifest.json` are written |
+| `1` | An invariant check failed. Examples: a company TB that doesn't net to zero, an unmapped account, or an ownership clash with the acquisition note. Only `issues.json` and `run_manifest.json` are written |
 | `2` | A file is missing or its layout changed. The message names the file and line |
 
-Options go straight after the command, for example `pnpm consolidate --no-overrides`:
+Options go straight after the command, for example `pnpm consolidate --no-overrides`. A relative path is read from the folder you run the command in:
 
 | Option | What it does |
 |---|---|
@@ -87,7 +87,7 @@ JE-019 is rejected by the agent's AD-003, which I approved.
 | # | What the PDF asks for | Where it is |
 |---|---|---|
 | 1 | Architecture document | [`docs/architecture.md`](docs/architecture.md) |
-| 2 | Working prototype in a Git repo | `apps/server/consolidation/` (engine), `apps/server/review_agent/` (review agent), `apps/server/tests/` (340 tests) |
+| 2 | Working prototype in a Git repo | `apps/server/consolidation/` (engine), `apps/server/review_agent/` (review agent), `apps/server/tests/` (349 tests) |
 | 3 | `DECISIONS.md` | [`DECISIONS.md`](DECISIONS.md) |
 | 4 | `VALIDATION.md` | [`VALIDATION.md`](VALIDATION.md) |
 | 5 | AI tool transcripts | [`transcripts/`](transcripts/), see "Using AI tools" below |
@@ -143,7 +143,7 @@ uv run --directory apps/server python -m consolidation.load.overrides rate GBP S
 To check the work:
 
 ```bash
-pnpm test           # 340 tests, including independent recomputes, input-change drills and
+pnpm test           # 349 tests, including independent recomputes, input-change drills and
                     # the review agent against replayed responses (no network)
 pnpm lint           # ruff, check only
 pnpm typecheck      # mypy

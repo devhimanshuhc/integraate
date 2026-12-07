@@ -1,6 +1,7 @@
 """`pnpm consolidate` from the repo root runs this module."""
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -15,19 +16,30 @@ EXIT_CHECK_FAILED = 1
 EXIT_HALTED = 2
 
 
+def caller_path(value: str) -> Path:
+    """`uv run --directory apps/server` moves the working directory, so a relative
+    path is read from the folder the command was typed in: INIT_CWD under pnpm,
+    else the shell's PWD."""
+    path = Path(value)
+    if path.is_absolute():
+        return path
+    caller = os.environ.get("INIT_CWD") or os.environ.get("PWD") or Path.cwd()
+    return Path(caller) / path
+
+
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="consolidate")
-    parser.add_argument("--data", type=Path, default=DEFAULT_DATA_DIR)
-    parser.add_argument("--output", type=Path, default=REPO_ROOT / "output")
+    parser.add_argument("--data", type=caller_path, default=DEFAULT_DATA_DIR)
+    parser.add_argument("--output", type=caller_path, default=REPO_ROOT / "output")
     overrides = parser.add_mutually_exclusive_group()
-    overrides.add_argument("--overrides", type=Path, default=DEFAULT_OVERRIDES)
+    overrides.add_argument("--overrides", type=caller_path, default=DEFAULT_OVERRIDES)
     overrides.add_argument(
         "--no-overrides",
         action="store_true",
         help="ignore review/overrides.json and run on the data as given",
     )
     agent = parser.add_mutually_exclusive_group()
-    agent.add_argument("--agent-decisions", type=Path)
+    agent.add_argument("--agent-decisions", type=caller_path)
     agent.add_argument(
         "--no-agent",
         action="store_true",

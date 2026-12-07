@@ -9,14 +9,17 @@ from decimal import Decimal
 
 from consolidation.consolidate import GroupTrialBalance
 from consolidation.journal_decisions import JournalResult
+from consolidation.load.inputs import Inputs
 from consolidation.model import TOLERANCE, Action, Issue, Line, SourceRef
 from consolidation.statements import RETAINED_EARNINGS, SHARE_CAPITAL, Statements
+from consolidation.translate import PRESENTATION_CURRENCY, Translation
 
 
 @dataclass(frozen=True)
 class Check:
     name: str
     value: Decimal
+    currency: str | None = PRESENTATION_CURRENCY
 
     @property
     def passed(self) -> bool:
@@ -52,6 +55,40 @@ def run_checks(
     return checks
 
 
+def entity_checks(
+    lines: dict[str, list[Line]], translation: Translation, inputs: Inputs
+) -> list[Check]:
+    """Each entity nets to zero in its own currency before translation, so its
+    translation difference is translation alone and never absorbs an unbalanced or
+    partly mapped trial balance. An entity already in GBP has none."""
+    currencies = {e.entity_id: e.functional_currency for e in inputs.entities}
+    checks = [
+        Check(
+            f"entity_nets_to_zero_before_translation: {entity}",
+            net(entity_lines),
+            currencies.get(entity),
+        )
+        for entity, entity_lines in sorted(lines.items())
+    ]
+    checks += [
+        Check(
+            f"translation_difference_is_zero: {t.entity.entity_id}",
+            t.difference.amount,
+        )
+        for t in translation.entities
+        if t.entity.functional_currency == PRESENTATION_CURRENCY
+    ]
+    return checks
+
+
+def ownership_check(gap_in_points: Decimal) -> Check:
+    return Check(
+        "ownership_agrees_with_acquisition_note (percentage points)",
+        gap_in_points,
+        None,
+    )
+
+
 def names(tb: GroupTrialBalance, codes: tuple[str, ...]) -> set[str]:
     return {b.account.name for b in tb.balances if b.account.code in codes}
 
@@ -63,5 +100,5 @@ def failed_issue(check: Check) -> Issue:
         sources=(SourceRef("run_manifest.json"),),
         detail=f"{check.name}: off by {check.value}; no statements are written",
         amount=check.value,
-        currency="GBP",
+        currency=check.currency,
     )
