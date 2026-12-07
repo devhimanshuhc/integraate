@@ -16,19 +16,22 @@ A busy reviewer who reads each file once. They want to find a requirement, see m
 
 | # | Rule | What it means in practice |
 |---|---|---|
-| 1 | Plain English, short sentences | One idea per sentence. A term the reviewer may not know gets a one-line explanation the first time, for example "NCI (non-controlling interest: the 20% of India the group doesn't own)". |
-| 2 | Answer first, then why | Each section opens with the answer. No intro paragraph, no summary at the end. |
-| 3 | The PDF's words as headings | Headings reuse the PDF's own phrases, such as "The agent topology you would use for the full product, and why", so a reviewer can find each requirement by searching. |
-| 4 | Every claim backed | A number from `output/`, or a `file:line`, rule name or commit hash from the repo. If I can't point to one, I cut the claim. |
-| 5 | Tables, one diagram, bullets for lists | Tables for comparisons. One simple diagram, of the pipeline. Bullets only when the items really are a list. |
-| 6 | No buzzwords | Banned: robust, seamless, leverage, cutting-edge, state-of-the-art, best-in-class, powerful, comprehensive, holistic, synergy, game-changer, next-generation, world-class, delve, empower. |
-| 7 | Say what I didn't do | Each gap stated plainly with its reason, for example "No LLM in the engine, because every figure has to be reproducible (D1)". |
-| 8 | First person, as I'd say it out loud | "I", never "we". Written the way I'd explain it in the follow-up session. |
-| 9 | Length limits | Architecture doc: 6 pages at most. Reflection: 1 page at most. |
+| 1 | Short sentences, one idea each | Under 20 words. If a sentence has an "and", a "which" or a "because" carrying a second idea, split it in two. |
+| 2 | No semicolons, no colons joining two ideas | Two ideas are two sentences. A colon may still start a list or a label, as in "**Trial balance (TB):** a list of every account". |
+| 3 | Plain words | Use the everyday word. Explain a needed finance or tech word the first time, in a few words. Example: "NCI (the 20% of India the group doesn't own)". |
+| 4 | Answer first, then why | Each section opens with the answer. No intro paragraph, no summary at the end. |
+| 5 | The PDF's words as headings | Headings reuse the PDF's own phrases, such as "The agent topology you would use for the full product, and why". A reviewer can then search for each requirement. |
+| 6 | Every claim backed | A number from `output/`, or a `file:line`, rule name or commit hash from the repo. If I can't point to one, I cut the claim. |
+| 7 | Lists and tables over long paragraphs | A paragraph is three sentences at most. Steps, options and examples go in a list. Comparisons go in a table. One simple diagram, of the pipeline. |
+| 8 | No buzzwords | Banned: robust, seamless, leverage, cutting-edge, state-of-the-art, best-in-class, powerful, comprehensive, holistic, synergy, game-changer, next-generation, world-class, delve, empower. |
+| 9 | Say what I didn't do | State each gap plainly, with its reason. Example: "No LLM in the engine, because every figure has to be reproducible (D1)". |
+| 10 | First person, as I'd say it out loud | "I", never "we". Written the way I'd explain it in the follow-up session. |
+| 11 | Write like `docs/understanding-the-data.md` | It defines its terms in a short list before using them, keeps paragraphs short, and puts the detail in tables. |
+| 12 | Length limits | Architecture doc: 6 pages at most. Reflection: 1 page at most. |
 
 ## How I measure length
 
-The page count of the printed PDF is the measure; the word budget is only a guide. Headings and tables take room, so a page holds far fewer words than plain prose: printed at 11pt with 1-inch margins, the reflection fit about 250 to 300 words a page, not the 500 I first assumed. So the working budgets are:
+The page count of the printed PDF is the measure. The word budget is only a guide. Headings and tables take room, so a page holds fewer words than plain prose. At 11pt with 1-inch margins, the reflection fit about 250 to 300 words a page. I had first assumed 500. So the working budgets are:
 
 | File | Limit | Word budget (`wc -w`) | How I print it |
 |---|---|---|---|
@@ -39,13 +42,16 @@ Before handing in I print both to PDF and check the page count with `pdfinfo`.
 
 ## Checklist before handing in
 
-Run on each file; every command should print nothing.
+Run these on each file. Every command should print nothing.
 
 ```bash
 grep -inwE "robust|seamless|leverage|cutting-edge|state-of-the-art|best-in-class|powerful|comprehensive|holistic|synergy|game-changer|next-generation|world-class|delve|empower" FILE
 grep -nwE "we|We|our|Our|us" FILE
 grep -inE "^(in summary|to summarize|in conclusion|overall)" FILE
+python3 -c 'import re,sys; t=re.sub(r"```.*?```","",open(sys.argv[1]).read(),flags=re.S); P=[p.strip() for l in t.splitlines() if l and l[0]!="#" for p in (l.strip("|").split("|") if l[0]=="|" else [l]) if p.strip() and not set(p.strip())<=set("-: ")]; [print("semicolon:",p[:70]) for p in P if ";" in p]; [print(len(s.split()),"words:",s[:70]) for p in P for s in re.split(r"(?<=[.!?])\s+",p) if len(s.split())>20]' FILE
 ```
+
+The last command reads prose and table cells, and skips code. It prints each semicolon and each sentence over 20 words. The colon rule is checked by hand.
 
 Then by hand:
 
