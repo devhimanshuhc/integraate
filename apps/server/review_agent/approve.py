@@ -4,7 +4,8 @@ It first replays the decision as approved and shows which control figures would 
 from what to what. It refuses a decision that needs no approval (it changes nothing,
 or a human override already decides the target), one whose target changed, one already
 approved, and one the code would refuse anyway. Only then, with a reason, it writes
-the reviewer, the reason and today's date onto that decision. --show writes nothing.
+the reviewer, the reason and today's date onto that decision. --show works on any
+decision, read only: it prints the decision, the figures it moves and its status.
 """
 
 import argparse
@@ -68,21 +69,27 @@ def issues_for(result: RunResult, decision_id: str, rule: str) -> list[str]:
     ]
 
 
-def check_needs_approval(decision: AgentDecision, before: RunResult) -> None:
+def approval_blocker(decision: AgentDecision, before: RunResult) -> str | None:
+    """Why this decision can't be approved now, or None if it can."""
     if decision.approval is not None:
         approval = decision.approval
-        raise RefusedError(
-            f"already approved by {approval.reviewer} on {approval.date}"
-        )
+        return f"already approved by {approval.reviewer} on {approval.date}"
     if issues_for(before, decision.decision_id, "agent.stale"):
-        raise RefusedError("its target has changed since the agent decided; rerun")
+        return "its target has changed since the agent decided; rerun"
     if not moves_figures(decision):
-        raise RefusedError("it changes no figure, so it applies without approval")
+        return "it changes no figure, so it applies without approval"
     if any(
         "human override on the same target wins" in detail
         for detail in issues_for(before, decision.decision_id, "agent.decision")
     ):
-        raise RefusedError("your override already decides this target")
+        return "your override already decides this target"
+    return None
+
+
+def check_needs_approval(decision: AgentDecision, before: RunResult) -> None:
+    blocker = approval_blocker(decision, before)
+    if blocker is not None:
+        raise RefusedError(blocker)
 
 
 def with_approval(raw: dict[str, Any], decision_id: str, approval: Any) -> Any:
@@ -95,24 +102,37 @@ def with_approval(raw: dict[str, Any], decision_id: str, approval: Any) -> Any:
     return {**raw, "decisions": entries}
 
 
-def replay_approved(args: argparse.Namespace, raw: dict[str, Any]) -> RunResult:
-    preview = {
+def replay_with(
+    args: argparse.Namespace, raw: dict[str, Any], approval: Any
+) -> RunResult:
+    """The run with this decision's approval set to `approval`, on a temp copy."""
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "agent_decisions.json"
+        write_json(path, with_approval(raw, args.decision_id, approval))
+        return run(args.data, args.overrides, path)
+
+
+def preview_approval() -> dict[str, str]:
+    return {
         "reviewer": "preview",
         "reason": "shown before approval",
         "date": date.today().isoformat(),
     }
-    with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / "agent_decisions.json"
-        write_json(path, with_approval(raw, args.decision_id, preview))
-        return run(args.data, args.overrides, path)
+
+
+def code_refusal(decision_id: str, after: RunResult) -> str | None:
+    refused = issues_for(after, decision_id, "agent.refused")
+    if refused:
+        return f"the code would refuse it anyway: {refused[0]}"
+    if not after.checks_passed:
+        return "with it approved the run fails its invariant checks"
+    return None
 
 
 def check_code_accepts(decision_id: str, after: RunResult) -> None:
-    refused = issues_for(after, decision_id, "agent.refused")
-    if refused:
-        raise RefusedError(f"the code would refuse it anyway: {refused[0]}")
-    if not after.checks_passed:
-        raise RefusedError("with it approved the run fails its invariant checks")
+    refusal = code_refusal(decision_id, after)
+    if refusal is not None:
+        raise RefusedError(refusal)
 
 
 def one_line(value: Any) -> str:
@@ -142,16 +162,34 @@ def describe(decision: AgentDecision, changes: list[str]) -> str:
     )
 
 
+def show(
+    args: argparse.Namespace,
+    raw: dict[str, Any],
+    decision: AgentDecision,
+    before: RunResult,
+) -> str:
+    """Read only, for any decision: what it moves and whether it can be approved."""
+    without = replay_with(args, raw, None)
+    approved = replay_with(args, raw, preview_approval())
+    status = (
+        approval_blocker(decision, before)
+        or code_refusal(decision.decision_id, approved)
+        or "waiting for approval"
+    )
+    shown = describe(decision, figure_changes(without, approved))
+    return f"{shown}\n  status: {status}\n(read only, nothing written)"
+
+
 def approve(args: argparse.Namespace) -> str:
     raw = json.loads(args.decisions.read_text(encoding="utf-8"))
     decision = find(load_agent_decisions(args.decisions).decisions, args.decision_id)
     before = run(args.data, args.overrides, args.decisions)
+    if args.show:
+        return show(args, raw, decision, before)
     check_needs_approval(decision, before)
-    after = replay_approved(args, raw)
+    after = replay_with(args, raw, preview_approval())
     check_code_accepts(decision.decision_id, after)
     shown = describe(decision, figure_changes(before, after))
-    if args.show:
-        return shown + "\n(preview only; nothing written)"
     reviewer = args.reviewer or git_user_name()
     if not reviewer or not (args.reason or "").strip():
         raise RefusedError("approving needs --reason, and a --reviewer or git user")

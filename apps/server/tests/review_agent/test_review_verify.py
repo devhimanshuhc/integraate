@@ -11,7 +11,7 @@ from consolidation.load.overrides import (
     JOURNAL_DECISIONS,
     current_target,
 )
-from consolidation.pack import DEFAULT_DATA_DIR
+from consolidation.pack import DEFAULT_DATA_DIR, REPO_ROOT
 from consolidation.pipeline import run
 from consolidation.write_controls import control_figures
 from review_agent.__main__ import EXIT_REFUSED, main
@@ -203,3 +203,29 @@ def test_missing_key_stops_before_any_request(
     assert code == EXIT_REFUSED
     assert f"{KEY_NAME} is not set" in capsys.readouterr().err
     assert not (tmp_path / "agent_decisions.json").exists()
+
+
+def test_missing_key_is_reported_before_the_overwrite_guard(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    decisions = tmp_path / "agent_decisions.json"
+    decisions.write_text("keep me")
+
+    code = main(["--out", str(decisions)], environ={}, dotenv=tmp_path / ".env")
+
+    assert code == EXIT_REFUSED
+    assert f"{KEY_NAME} is not set" in capsys.readouterr().err
+    assert decisions.read_text() == "keep me"
+
+
+def test_out_writes_elsewhere_and_leaves_the_record_alone(tmp_path: Path) -> None:
+    record = REPO_ROOT / "review" / "agent_decisions.json"
+    before = record.read_bytes()
+    out = tmp_path / "try" / "decisions.json"
+
+    code = main(["--out", str(out), "--item", "JE-012"], transport=cautious_transport())
+
+    assert code == 0
+    assert load_agent_decisions(out).decisions
+    assert (tmp_path / "try" / "agent_runs" / "AD-001.json").is_file()
+    assert record.read_bytes() == before

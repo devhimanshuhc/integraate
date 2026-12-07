@@ -76,7 +76,7 @@ def test_show_previews_the_figures_and_writes_nothing(
 
     assert code == 0
     assert "group_profit:" in shown and "->" in shown
-    assert "preview only" in shown
+    assert "read only, nothing written" in shown
     assert decisions.read_bytes() == before
 
 
@@ -148,3 +148,51 @@ def test_a_stale_decision_cannot_be_approved(
 
     assert approve(path, "AD-001", "--reason", "x") == EXIT_REFUSED
     assert "target has changed" in capsys.readouterr().err
+
+
+APPROVAL_GIVEN = {"reviewer": "Test Reviewer", "reason": "ok", "date": "2026-12-06"}
+
+
+def approved_file(tmp_path: Path) -> Path:
+    entries = [
+        {**ENTRIES[0], "approval": {**APPROVAL_GIVEN}},
+        *ENTRIES[1:],
+    ]
+    path = tmp_path / "agent_decisions.json"
+    path.write_text(json.dumps({"decisions": entries}, indent=2))
+    return path
+
+
+@pytest.mark.parametrize(
+    ("decision_id", "status"),
+    [
+        ("AD-001", "already approved by Test Reviewer on 2026-12-06"),
+        ("AD-002", "it changes no figure, so it applies without approval"),
+        ("AD-003", "your override already decides this target"),
+        ("AD-004", "the code would refuse it anyway"),
+    ],
+)
+def test_show_prints_any_decision_read_only(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    decision_id: str,
+    status: str,
+) -> None:
+    path = approved_file(tmp_path)
+    before = path.read_bytes()
+
+    code = approve(path, decision_id, "--show")
+    shown = capsys.readouterr().out
+
+    assert code == 0
+    assert f"status: {status}" in shown
+    assert "read only, nothing written" in shown
+    assert path.read_bytes() == before
+
+
+def test_show_on_an_approved_decision_still_lists_what_it_moves(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    approve(approved_file(tmp_path), "AD-001", "--show")
+
+    assert "group_profit:" in capsys.readouterr().out

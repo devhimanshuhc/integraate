@@ -1,8 +1,9 @@
 """`pnpm review`: ask the review agent about each flagged item and record its answers.
 
-It needs ANTHROPIC_API_KEY (environment or .env) and never prints it. It writes
-review/agent_decisions.json and review/agent_runs/, and refuses to overwrite an
-existing decisions file without --replace, so approvals are never lost by accident.
+It needs ANTHROPIC_API_KEY (environment or .env) and never prints it; the key is
+checked first. It writes review/agent_decisions.json and review/agent_runs/, or the
+file named by --out with agent_runs/ beside it. It refuses to overwrite an existing
+decisions file without --replace, so approvals are never lost by accident.
 """
 
 import argparse
@@ -33,7 +34,14 @@ EXIT_REFUSED = 2
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="review")
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA_DIR)
-    parser.add_argument("--decisions", type=Path, default=DEFAULT_AGENT_DECISIONS)
+    parser.add_argument(
+        "--out",
+        "--decisions",
+        dest="decisions",
+        type=Path,
+        default=DEFAULT_AGENT_DECISIONS,
+        help="where to write the decisions; transcripts go beside it in agent_runs/",
+    )
     overrides = parser.add_mutually_exclusive_group()
     overrides.add_argument("--overrides", type=Path, default=DEFAULT_OVERRIDES)
     overrides.add_argument("--no-overrides", action="store_true")
@@ -55,19 +63,19 @@ def main(
     dotenv: Path = DOTENV,
 ) -> int:
     args = parse_args(argv)
-    if args.decisions.is_file() and not args.replace:
-        print(
-            f"{args.decisions} exists; pass --replace to overwrite it "
-            "(its approvals would be lost)",
-            file=sys.stderr,
-        )
-        return EXIT_REFUSED
     if transport is None:
         try:
             transport = AnthropicTransport(load_api_key(environ, dotenv))
         except MissingApiKeyError as error:
             print(error, file=sys.stderr)
             return EXIT_REFUSED
+    if args.decisions.is_file() and not args.replace:
+        print(
+            f"{args.decisions} exists; pass --replace to overwrite it "
+            "(its approvals would be lost), or --out <file> to write elsewhere",
+            file=sys.stderr,
+        )
+        return EXIT_REFUSED
     ctx = load_context(args.data, None if args.no_overrides else args.overrides)
     items = [
         item
