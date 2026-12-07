@@ -19,6 +19,7 @@ Running log for `VALIDATION.md`, which must list at least three things the AI to
 | 7 | The review agent's verifier measured a decision's impact against a run without the human overrides, so the 2310 decision reported moving revenue and profit | User, reading the first live run | `c71d193` | `20f386d` |
 | 8 | `get_journal` showed JE-018's id line (`adjustments.json:332`) but not the description line its issue cites (335) | User, reading the first live run | `bac0b71` | `20f386d` |
 | 9 | Told the user their eval expected JE-012 and JE-020 to post; the file says JE-020 reject. It guessed from a summary instead of reading `review/eval_expected.json` | User | chat report | `7b753a0` (`pnpm eval` reads the file) |
+| 10 | Cut the reflection to fit one page and committed it straight away, when the user had asked to see the cut before it was saved | User | `763c460` | Kept after the user checked the diff; every commit now waits for the user to see its diff |
 
 ## 1. Submission addressed to Plainflow
 

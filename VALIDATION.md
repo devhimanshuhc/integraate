@@ -128,6 +128,7 @@ Every hash below is on `main`. The one exception is `2771e94`, which was rewritt
 | Told me 6 receipt files were tracked in git; there were 10 | The AI, listing files before deleting | in conversation | `1dada1e` |
 | Committed my 2310 override inside an engine commit whose message called the overrides file empty | The AI, straight after committing | `2771e94` (rewritten) | `f979ea1`, `02f30c0` |
 | Told me my answers had JE-012 and JE-020 as post; I had JE-020 as reject. It guessed from my summary instead of reading `review/eval_expected.json` | Me | in conversation | `7b753a0`: `pnpm eval` reads the file |
+| Cut the reflection to fit one page and committed it straight away, when I had asked to see the cut before it was saved | Me | `763c460` | Not reverted: I checked the diff and kept it. The AI now shows me every diff before a commit |
 
 ### Caught before they were committed
 
