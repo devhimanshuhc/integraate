@@ -10,8 +10,8 @@ order: 2
 
 I use one deterministic pipeline that computes every figure. Beside it sits one review agent that judges only what the pipeline flags. Code detects, the agent judges, code calculates. The agent never produces a number. A decision that would move a figure applies only after a named person approves it.
 
-```mermaid
-flowchart LR
+```mermaid page=portrait
+flowchart TB
   subgraph P["pnpm consolidate: code computes every figure, no LLM"]
     direction LR
     L["Load and check<br/>load/"] --> M["Map accounts<br/>mapping.py"] --> J["Journals<br/>journal_rules.py"] --> F["Rates, India cut-off,<br/>in-transit invoice"] --> T["Convert to GBP<br/>translate.py"] --> E["Eliminate<br/>ic_eliminate.py<br/>investments.py"] --> C{"12 checks<br/>checks.py"}

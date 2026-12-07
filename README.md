@@ -107,6 +107,21 @@ Supporting documents:
 | [`docs/assignment/requirements.md`](docs/assignment/requirements.md) | Every PDF requirement, where I meet it, and its status |
 | [`docs/Northwind_TakeHome_v2/`](docs/Northwind_TakeHome_v2/) | The PDF and data pack as delivered. Never edited |
 
+## Printing the architecture doc and the reflection
+
+The PDFs in `docs/` are the printed versions of both, on A4. The assignment sets the limits: the architecture doc at 6 pages and the reflection at 1 page.
+
+| PDF | Pages | Made with |
+|---|---|---|
+| [`docs/architecture.pdf`](docs/architecture.pdf) | 5 | A Markdown-to-PDF tool that draws the Mermaid diagram |
+| [`docs/reflection.pdf`](docs/reflection.pdf) | 1 | pandoc at 11pt with 1-inch margins |
+
+To make the reflection PDF again:
+
+```bash
+pandoc docs/reflection.md -o docs/reflection.pdf --pdf-engine=xelatex -V fontsize=11pt -V geometry:margin=1in -V mainfont=Helvetica -V papersize=a4
+```
+
 ## Traceability, repeatable runs, and human override
 
 The engine never corrects data. A person decides instead, and records the decision in `review/overrides.json`. An example is the UK mapping of account 2310 to revenue. Each override holds:
