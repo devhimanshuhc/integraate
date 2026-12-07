@@ -48,10 +48,10 @@ Run these on each file. Every command should print nothing.
 grep -inwE "robust|seamless|leverage|cutting-edge|state-of-the-art|best-in-class|powerful|comprehensive|holistic|synergy|game-changer|next-generation|world-class|delve|empower" FILE
 grep -nwE "we|We|our|Our|us" FILE
 grep -inE "^(in summary|to summarize|in conclusion|overall)" FILE
-python3 -c 'import re,sys; t=re.sub(r"```.*?```","",open(sys.argv[1]).read(),flags=re.S); P=[p.strip() for l in t.splitlines() if l and l[0]!="#" for p in (l.strip("|").split("|") if l[0]=="|" else [l]) if p.strip() and not set(p.strip())<=set("-: ")]; [print("semicolon:",p[:70]) for p in P if ";" in p]; [print(len(s.split()),"words:",s[:70]) for p in P for s in re.split(r"(?<=[.!?])\s+",p) if len(s.split())>20]' FILE
+python3 -c 'import re,sys; t=open(sys.argv[1]).read(); t=re.sub(r"\A---\n.*?\n---\n","",t,flags=re.S); t=re.sub(r"```.*?```","",t,flags=re.S); t=re.sub(r"`[^`\n]+`","CODE",t).replace(".**",". **"); P=[p.strip() for l in t.splitlines() if l and l[0]!="#" for p in (l.strip("|").split("|") if l[0]=="|" else [l]) if p.strip() and not set(p.strip())<=set("-: ")]; [print("semicolon:",p[:70]) for p in P if ";" in p]; [print(len(s.split()),"words:",s[:70]) for p in P for s in re.split(r"(?<=[.!?])\s+",p) if len(s.split())>20]' FILE
 ```
 
-The last command reads prose and table cells, and skips code. It prints each semicolon and each sentence over 20 words. The colon rule is checked by hand.
+The last command reads prose and table cells. It skips the frontmatter, code blocks and backticked code, which are quoted data. It prints each semicolon and each sentence over 20 words. Quotes stay word for word, so a hit inside a quote is not fixed. The colon rule is checked by hand.
 
 Then by hand:
 
